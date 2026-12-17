@@ -7,7 +7,7 @@
 #world{position:absolute;inset:0;transition:transform .55s cubic-bezier(.3,.8,.3,1);transform-origin:50% 55%}
 #world img.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 32%}
 .emp{position:absolute;transform:translate(-50%,-100%);text-align:center;cursor:pointer;z-index:3}
-.emp img{height:52px;display:block;margin:auto;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5));animation:bob 2.8s ease-in-out infinite}
+.emp{transition:left 3.2s linear}.emp img{height:52px;display:block;margin:auto;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5));animation:bob 2.8s ease-in-out infinite}
 .emp .nm{display:inline-block;margin-top:2px;font-size:12px;font-weight:600;background:rgba(8,16,30,.82);
  padding:3px 10px;border-radius:999px;border:1.5px solid var(--c);white-space:nowrap}
 .emp .nm i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c);margin-right:5px}
@@ -99,6 +99,16 @@ const screens={lin:'[董事長室・模擬畫面]\n待簽：品牌健檢報價\n
 document.querySelectorAll('.emp').forEach((el,i)=>{ const e=D.emp[i];const b=document.createElement('div');b.className='bubble'; b.textContent=lines[e[0]];el.appendChild(b);el._bubble=b;el._home=[e[5],e[6]];});
 
 setInterval(()=>{const els=[...document.querySelectorAll('.emp')]; els.forEach(el=>el._bubble.style.display='none'); const pick=els[Math.floor(Math.random()*els.length)]; pick._bubble.style.display='block'; setTimeout(()=>pick._bubble.style.display='none',3400);},5200);
+
+// normal walking: same-floor waypoints, pause, flip direction
+document.querySelectorAll('.emp').forEach((el,i)=>{
+ const e=D.emp[i],img=el.querySelector('img');let x=e[5];
+ const step=()=>{const nx=30+Math.random()*46;
+  img.style.transform=nx<x?'scaleX(-1)':'scaleX(1)';
+  el.style.left=nx+'%';x=nx;
+  setTimeout(step,3200+Math.random()*3800);};
+ setTimeout(step,600+i*700);});
+
 // L4 person detail with simulated screen
 document.querySelectorAll('.emp').forEach((el,i)=>{const e=D.emp[i]; el.onclick=ev=>{ev.stopPropagation();detail.style.display='block'; detail.innerHTML='<b>'+e[1]+'</b><span>'+e[2]+'・'+e[3]+'・'+e[4]+'・L4 個人</span><p>'+e[8]+'</p>'+ '<div class="screen"><div class="bar2"><i></i><i></i><i></i></div>'+ '<div class="tag">模擬畫面（本機組裝，非即時後台）</div><p>'+screens[e[0]]+'</p></div>';};});
 
