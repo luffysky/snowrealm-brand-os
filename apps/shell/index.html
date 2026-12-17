@@ -23,11 +23,11 @@ body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-
 .tabs button{min-width:0;overflow:hidden;padding:10px 1px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(8,20,38,.72);backdrop-filter:blur(6px);color:#fff;font-size:11px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:2px;white-space:nowrap;letter-spacing:0}
 .tabs button svg{width:13px;height:13px;flex:none}
 .tabs button.on{background:#f7b733;color:#1a1405;border-color:#f7b733}
-.emp.crowd img{height:64px}.emp.crowd .nm{font-size:15px;padding:2px 8px}.emp{position:absolute;transform:translate(-50%,-100%);text-align:center;cursor:pointer;z-index:8;transition:left 2.6s linear,top 1.6s ease,opacity .5s;display:flex;flex-direction:column;align-items:center}
+.emp.crowd img{height:132px}.emp.crowd .nm{font-size:19px;padding:3px 10px}.emp{position:absolute;transform:translate(-50%,-100%);text-align:center;cursor:pointer;z-index:8;transition:left 2.6s linear,top 1.6s ease,opacity .5s;display:flex;flex-direction:column;align-items:center}
 .emp img{height:96px;display:block;margin:auto;filter:drop-shadow(0 5px 6px rgba(0,0,0,.55));animation:bob 2.8s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 .emp .nm{order:-1;display:inline-block;margin-bottom:3px;padding:3px 10px;border-radius:999px;background:rgba(8,20,38,.88);border:2px solid;font-size:21px;line-height:1.25;font-weight:800;white-space:nowrap}
-.emp.big img{height:calc(300px*var(--s,1))}.emp.big .nm{font-size:30px;padding:5px 14px}
+.emp.big img{height:calc(168px*var(--s,1))}.emp.big .nm{font-size:23px;padding:4px 12px}
 .bubble{position:absolute;left:50%;transform:translate(-50%,-135%);background:#fff;color:#16263f;font-size:24px;font-weight:700;padding:8px 16px;border-radius:20px;white-space:nowrap;z-index:9;box-shadow:0 4px 14px rgba(0,0,0,.4);display:none}
 .bld{position:absolute;transform:translate(-50%,-100%);z-index:7;background:rgba(8,20,38,.88);border:2px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:8px 18px;font-weight:800;font-size:26px;cursor:pointer;white-space:nowrap}
 .bld small{display:block;text-align:center;color:#f7b733;font-size:20px}
@@ -68,7 +68,7 @@ input,select{width:100%;padding:14px;border-radius:14px;border:1px solid #35527a
 body.anim-reduced .emp img,body.anim-reduced .prop{animation-duration:6s}
 body.anim-paused .emp img,body.anim-paused .prop{animation:none}
 .emp .shadow{position:absolute;bottom:-6px;left:50%;width:64px;height:14px;transform:translateX(-50%);background:radial-gradient(ellipse,rgba(0,0,0,.45),transparent 70%);border-radius:50%;z-index:-1}
-.emp.big .shadow{width:150px;height:26px}
+.emp.big .shadow{width:96px;height:18px}
 .emp img{animation:breathe 3.6s ease-in-out infinite}
 @keyframes breathe{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(-1.5px) scaleY(1.008)}}
 .emp.walking img{animation:walkcycle .42s ease-in-out infinite}
@@ -107,6 +107,15 @@ body.anim-reduced .emp.walking img{animation-duration:.8s}
 .need.low .fill{background:linear-gradient(90deg,#ff5964,#f7b733)}
 .shelf{position:absolute;transform:translate(-50%,-50%);z-index:6;width:250px;background:rgba(8,24,46,.88);border:2px solid rgba(143,208,255,.65);border-radius:22px;padding:14px 16px;cursor:pointer;box-shadow:0 12px 30px rgba(0,0,0,.45)}
 .shelf b{font-size:27px;display:block}.shelf span{display:block;font-size:21px;opacity:.9;line-height:1.55}.shelf .price{color:#f7b733;font-weight:900}
+.zone{position:absolute;transform:translate(-50%,-50%);z-index:5;width:280px;height:200px;border:3px dashed rgba(143,208,255,.0);border-radius:28px;background:rgba(47,212,196,0);cursor:pointer;transition:background .25s,border-color .25s}
+.zone:hover,.zone:active{border-color:rgba(143,208,255,.85);background:rgba(47,212,196,.14)}
+.zone span{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:rgba(8,20,38,.78);border:1px solid rgba(143,208,255,.6);color:#cfe9ff;border-radius:999px;padding:3px 14px;font-size:19px;font-weight:800;white-space:nowrap;pointer-events:none}
+.walkway{position:absolute;z-index:4;height:74px;border-radius:999px;background:rgba(143,208,255,.10);border:2px dashed rgba(143,208,255,.35);cursor:pointer}
+.walkway span{position:absolute;left:18px;top:50%;transform:translateY(-50%);color:#cfe9ff;font-size:18px;font-weight:800;pointer-events:none}
+.furn{position:absolute;transform:translate(-50%,-50%);z-index:6;display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(8,24,46,.82);border:2px solid rgba(247,183,51,.75);color:#fff;border-radius:18px;padding:8px 12px;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.45);font-weight:800;font-size:18px;white-space:nowrap}
+.furn svg{width:30px;height:30px;stroke:#f7b733}
+.furn.occupied{border-color:#2fd4c4;background:rgba(10,46,44,.9)}
+.emp.sitting img{transform:translateY(16px) scaleY(.9)}
 .bagtag{position:absolute;left:58%;top:52%;z-index:10;background:#f7b733;color:#1a1405;border-radius:999px;padding:3px 10px;font-size:18px;font-weight:900;white-space:nowrap}
 </style></head><body>
 <div id="scene"><div id="world"><div id="stage"><img id="bg" alt=""><div id="shade"></div><div id="layer"></div></div></div>
@@ -185,7 +194,7 @@ const SHIFT_STAFF={
  gu:[['顧姐','紅筆巡邏，退件給具體修改'],['顧二刀','嚴格但護短'],['夜顧','夜班品管，標準不降']]};
 function taipeiHour(){return new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Taipei'})).getHours()}
 function shiftIdx(){const h=taipeiHour();return h>=8&&h<16?0:h>=16?1:2}
-function onDutyName(postId){const st=SHIFT_STAFF[postId];return st?st[shiftIdx()][0]:null}
+function onDutyName(postId){const st=SHIFT_STAFF[postId];return st?st[0][0]:null} // original 12 leads keep their names on every shift
 function postOfName(name){for(const id in SHIFT_STAFF)if(SHIFT_STAFF[id].some(x=>x[0]===name))return id;return null}
 function effectiveWho(t){const id=postOfName(t.who);return id?onDutyName(id):t.who}
 let lastShift=shiftIdx();
@@ -364,17 +373,17 @@ function render(){fitStage();
    mk.innerHTML='生鮮超市・點入<small>買菜回宿舍自己煮</small>';mk.onclick=()=>{view='market';cam.zoom=1;render()};layer.appendChild(mk);
    addCommuters();addParkShoppers();return}
  if(view==='hq'){bg.src=A.hq;;crumb('園區','總部 6層+RF','L1・每層200㎡');
-  addRooms(false);
+  addRooms(false);addSpace();
   EMP.forEach(e=>{const el=empEl(e);empEls[e[0]]=el;layer.appendChild(el)});
   addCrowd();addProps();addBall();placeByState();return}
  if(view==='dorm'){bg.src=A.f5||A.room;crumb('園區','員工宿舍','休息區・不呼叫 AI');
-   addRooms(true);addDormStaff();addProps(true);return}
+   addRooms(true);addSpace();addDormStaff();addProps(true);return}
  if(view==='market'){bg.src=A.f1||A.room;crumb('園區','生鮮超市','雪幣消費・不碰真錢');
    addMarket();return}
  // floor closeup
  bg.src=A[{'1F':'f1','2F':'f2','3F':'f3','4F':'f4','5F':'f5','6F':'f6','RF':'frf'}[view]]||A.room;;crumb('園區 › 總部',view,FLOOR_AREA[view]||'L2');
  addRooms(true);
- const here=EMP.filter(e=>e[4]===view);
+ addSpace();const here=EMP.filter(e=>e[4]===view);
  here.forEach(e=>{const s=SPOT[e[0]]||[50,66,.85];const c=[...e];c[5]=s[0];c[6]=s[1];
   const el=empEl(c,true);el.style.setProperty('--s',s[2]);
   el.style.zIndex=8+Math.round(s[1]/8);empEls[e[0]]=el;layer.appendChild(el)});
@@ -828,6 +837,70 @@ stage.addEventListener('click',ev=>{
  say(selectedId,'收到，走過去。')});
 
 
+
+// ===== Interactive space entities: rooms, walkways, furniture, doors, seats =====
+// Not labels on a picture: every zone/furniture piece is a clickable entity in
+// world coordinates. People walk to it, sit, and use it.
+const FURNITURE={
+ hq:[['chair','座位',450,760],['monitor','辦公桌',540,720],['door','大門',610,970],['coffee','茶水吧台',690,890]],
+ dorm:[['bed','床位',780,1020],['coffee','廚房流理台',220,1020],['tv','交誼廳沙發',500,840],['door','宿舍門',500,1440]],
+ market:[['basket','購物籃區',150,1360],['wallet','收銀台',500,1360],['apple','蔬果貨架',250,820],['fridge','冷藏櫃',750,820]]};
+['1F','2F','3F','4F','5F','6F','RF'].forEach(f=>{
+ FURNITURE[f]=[['chair','座位',380,900],['monitor','辦公桌',560,860],['chair','沙發座',720,1080],
+  ['door','房門',500,1400],['coffee','茶水台',220,1060],['tv','會議螢幕',800,760]]});
+function addSpace(){
+  // walkway corridor entity
+  const wy=view==='hq'?900:view==='market'?1220:1320;
+  const w=document.createElement('div');w.className='walkway';
+  w.style.left='90px';w.style.top=wy+'px';w.style.width='820px';
+  w.innerHTML='<span>走道</span>';
+  w.onclick=ev=>{ev.stopPropagation();walkToEntity(500,wy+37,'走道')};
+  layer.appendChild(w);
+  // room zones from ROOMS coordinates
+  (ROOMS[view]||[]).forEach(([name,x,y])=>{
+    const z=document.createElement('div');z.className='zone';
+    z.style.left=x+'px';z.style.top=(y+70)+'px';
+    z.innerHTML='<span>'+esc(name)+'</span>';
+    z.onclick=ev=>{ev.stopPropagation();walkToEntity(x,y+110,name)};
+    layer.appendChild(z)});
+  // furniture entities
+  (FURNITURE[view]||[]).forEach(([icon,label,x,y])=>{
+    const b=document.createElement('button');b.className='furn';
+    b.style.left=x+'px';b.style.top=y+'px';
+    b.innerHTML=(ICON[icon]||ICON.chair)+'<span>'+esc(label)+'</span>';
+    b.onclick=ev=>{ev.stopPropagation();useFurniture(b,icon,label,x,y)};
+    layer.appendChild(b)});
+}
+function walkToEntity(x,y,label){
+  let id=(selectedId&&empEls[selectedId])?selectedId:nearestEmp(x);
+  if(!id){say2(label+'：先點一位人物，再點房間／走道／家具，他會走過去。');return}
+  commanded[id]=Date.now()+12000;
+  const el=empEls[id];el.classList.remove('sitting');
+  moveEmp(id,x,y,1.9);
+  setTimeout(()=>say(id,'到'+label+'了。'),2000);
+}
+function useFurniture(btn,icon,label,x,y){
+  let id=(selectedId&&empEls[selectedId])?selectedId:nearestEmp(x);
+  if(!id){say2(label+'：先點一位人物，再點家具，他會走過去使用。');return}
+  commanded[id]=Date.now()+12000;
+  const el=empEls[id];
+  moveEmp(id,x,Math.min(y+80,1600),1.7);
+  setTimeout(()=>{
+    document.querySelectorAll('.furn.occupied').forEach(f=>f.classList.remove('occupied'));
+    btn.classList.add('occupied');
+    if(icon==='chair'||icon==='bed'||icon==='tv'){el.classList.add('sitting');
+      say(id,label==='床位'?'躺下休息。':'坐下使用'+label+'。')}
+    else if(icon==='monitor'){el.classList.add('sitting','act-work');say(id,'坐到辦公桌前開工。')}
+    else if(icon==='door'){doorOpen=!doorOpen;say(id,doorOpen?'門開了，進來吧。':'門關好。')}
+    else if(icon==='coffee'){el.classList.add('act-drink');say(id,'在'+label+'泡杯茶。');
+      setTimeout(()=>el.classList.remove('act-drink'),2900)}
+    else if(icon==='basket'||icon==='apple'||icon==='fridge'||icon==='wallet'){
+      if(view==='market'){shopTrip(actorName(id)==='shopper'?'葵葵':actorName(id));return}
+      say(id,'使用'+label+'。')}
+    else say(id,'使用'+label+'。');
+  },1800);
+}
+
 // ===== Virtual-human life simulation (local only, never calls AI) =====
 const GROCERIES=[['蔬果區','青菜與水果',120],['肉品海鮮','雞腿與鮮魚',260],['飲料零食','氣泡水與餅乾',90],['日用品','洗髮精與紙巾',150]];
 let needs=store.get('bo-needs',{}),wallet=store.get('bo-wallet',{}),fridge=store.get('bo-fridge',[]),lifeLog=store.get('bo-life',[]);
@@ -887,7 +960,7 @@ window.cookEat=(idOrName,auto)=>{const name=actorName(idOrName);drawer.classList
      '<div class="ctlbar"><button class="main" onclick="shopTrip(\''+esc(name)+'\')">再去超市買菜</button><button onclick="detail.style.display=\'none\'">關閉</button></div>';
   },auto?300:500)};
 function addMarket(){
-  addRooms(true);
+  addRooms(true);addSpace();
   const shelves=[[250,760,GROCERIES[0]], [750,760,GROCERIES[1]],[250,1090,GROCERIES[2]],[750,1090,GROCERIES[3]]];
   shelves.forEach(([x,y,g])=>{const b=document.createElement('button');b.className='shelf';
     b.style.left=x+'px';b.style.top=y+'px';
