@@ -21,10 +21,15 @@ body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-
 .wx{position:absolute;top:calc(env(safe-area-inset-top) + 72px);right:10px;z-index:20;background:rgba(8,20,38,.62);border:1px solid rgba(255,255,255,.2);padding:4px 10px;border-radius:999px;font-weight:600;font-size:12px;opacity:.9}
 .zoom{position:absolute;right:12px;top:46%;z-index:20;display:flex;flex-direction:column;gap:12px}
 .zoom .round{width:46px;height:46px;font-size:24px;background:rgba(8,20,38,.62)}
-.tabs{position:absolute;left:6px;right:6px;bottom:calc(env(safe-area-inset-bottom) + 8px);z-index:20;display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px}
-.tabs button{min-width:0;overflow:hidden;padding:10px 1px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(8,20,38,.72);backdrop-filter:blur(6px);color:#fff;font-size:11px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:2px;white-space:nowrap;letter-spacing:0}
-.tabs button svg{width:13px;height:13px;flex:none}
-.tabs button.on{background:#f7b733;color:#1a1405;border-color:#f7b733}
+.tabs{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);z-index:25;display:flex;flex-direction:column;align-items:center;gap:10px}
+.tabs .fab{display:flex;align-items:center;gap:8px;padding:13px 22px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(8,20,38,.85);backdrop-filter:blur(8px);color:#fff;font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.tabs .fab b{color:#f7b733}
+.tabs .fab svg{width:16px;height:16px}
+.tabs .menu{display:none;grid-template-columns:repeat(4,minmax(64px,1fr));gap:8px;padding:12px;border-radius:20px;border:1px solid rgba(255,255,255,.25);background:rgba(8,20,38,.92);backdrop-filter:blur(10px);box-shadow:0 14px 36px rgba(0,0,0,.5)}
+.tabs.open .menu{display:grid}
+.tabs .menu button{padding:11px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.06);color:#fff;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap}
+.tabs .menu button svg{width:13px;height:13px;vertical-align:-2px;margin-right:3px}
+.tabs .menu button.on{background:#f7b733;color:#1a1405;border-color:#f7b733}
 .emp.crowd img{height:132px}.emp.crowd .nm{font-size:19px;padding:3px 10px}.emp{position:absolute;transform:translate(-50%,-100%);text-align:center;cursor:pointer;z-index:8;transition:left 2.6s linear,top 1.6s ease,opacity .5s;display:flex;flex-direction:column;align-items:center}
 .emp img{height:96px;display:block;margin:auto;filter:drop-shadow(0 5px 6px rgba(0,0,0,.55));animation:bob 2.8s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
@@ -58,6 +63,13 @@ h1{margin:4px 0 8px;font-size:30px}h1 em{color:#f7b733;font-style:normal}
 .btn.ghost{background:transparent;color:#cfe2ff;border:1px solid #35527a}
 label{display:block;font-weight:800;margin:14px 0 7px}
 input,select{width:100%;padding:14px;border-radius:14px;border:1px solid #35527a;background:#0d2142;color:#fff;font-size:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;padding:7px 14px;border-radius:999px;border:1px solid #35527a;background:#0d2142;color:#cfe2ff;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
+.chips button.on{background:#f7b733;color:#1a1405;border-color:#f7b733}
+.card.compact{padding:10px 12px;margin:8px 0;border-radius:14px}
+.card.compact .row img{height:44px}
+.card.compact b{font-size:15px}.card.compact .meta{font-size:12.5px}
 .seg{display:flex;gap:10px}.seg button{flex:1;padding:14px;border-radius:14px;border:1px solid #35527a;background:#0d2142;color:#cfe2ff;font-weight:900;font-size:16px;cursor:pointer}
 .seg button.on{background:#f7b733;color:#1a1405}
 .stage{color:#f7b733;font-size:20px;font-weight:900;margin:22px 0 4px}
@@ -198,14 +210,15 @@ function taipeiHour(){return new Date(new Date().toLocaleString('en-US',{timeZon
 function shiftIdx(){const h=taipeiHour();return h>=8&&h<16?0:h>=16?1:2}
 function onDutyName(postId){const st=SHIFT_STAFF[postId];return st?st[0][0]:null} // original 12 leads keep their names on every shift
 function postOfName(name){for(const id in SHIFT_STAFF)if(SHIFT_STAFF[id].some(x=>x[0]===name))return id;return null}
-function effectiveWho(t){const id=postOfName(t.who);return id?onDutyName(id):t.who}
+function effectiveWho(t){const st=typeof effectiveStaff==='function'?effectiveStaff(t):null;
+ return st?st.name:t.who}
 let lastShift=shiftIdx();
 setInterval(()=>{const cur=shiftIdx();if(cur!==lastShift){lastShift=cur;
  if(view==='hq')say2('交接班：'+SHIFTS[cur][0]+'（'+SHIFTS[cur][1]+'）到班，上一班已下班離場回家休息。');
  render()}},60000);
 
 // ===== 80+ staff expansion: departments x posts x 3 shifts =====
-// 28 posts x 3 shifts = 84 staff + chairman/CEO = 86 people.
+// 32 posts x 3 shifts = 96 staff + chairman/CEO = 98 people (single source: ALL_STAFF).
 // On duty about 28 in building; off duty leave and never call AI.
 const DEPARTMENTS=[
  ['總指揮','6F',['總指揮','專案經理']],
@@ -240,6 +253,23 @@ DEPARTMENTS.forEach(([dept,floor,posts])=>posts.forEach(post=>{
   ALL_STAFF.push({name,dept,post,floor,shift:sh,desc,sprite:leadId||['kui','qing','tang','mo','leo','bai','suan','gu','gao','heng'][ALL_STAFF.length%10]});
  }}));
 function onDutyStaff(){return ALL_STAFF.filter(x=>x.shift===shiftIdx())}
+function staffOf(name){return ALL_STAFF.find(x=>x.name===name)||null}
+function effectiveStaff(t){const st=staffOf(t.who);
+ if(!st)return null;
+ if(st.shift===shiftIdx())return st;
+ return ALL_STAFF.find(x=>x.dept===st.dept&&x.post===st.post&&x.shift===shiftIdx())||st}
+function staffLabel(st){return st?st.dept+'・'+st.post+'・'+SHIFTS[st.shift][0]+' '+SHIFTS[st.shift][1]:''}
+let rosterShift='全部',dispatchQ='',dispatchDept='全部',dispatchShift='全部',coinQ='',coinDept='全部',coinShift='全部';
+window.setRosterShift=v=>{rosterShift=v;page('roster')};
+window.setDispatch=(k,v)=>{if(k==='q')dispatchQ=v;if(k==='dept')dispatchDept=v;if(k==='shift')dispatchShift=v;page('tasks')};
+window.setCoin=(k,v)=>{if(k==='q')coinQ=v;if(k==='dept')coinDept=v;if(k==='shift')coinShift=v;page('coins')};
+function deptChips(cur,fn){return '<div class="chips">'+['全部'].concat(DEPARTMENTS.map(d=>d[0]))
+ .map(d=>'<button class="'+(cur===d?'on':'')+'" onclick="'+fn+'(\''+d+'\')">'+d+'</button>').join('')+'</div>'}
+function shiftChips(cur,fn){return '<div class="chips">'+['全部','當班','早班','中班','夜班']
+ .map(d=>'<button class="'+(cur===d?'on':'')+'" onclick="'+fn+'(\''+d+'\')">'+d+'</button>').join('')+'</div>'}
+function shiftMatch(st,cur){return cur==='全部'||(cur==='當班'?st.shift===shiftIdx():SHIFTS[st.shift][0]===cur)}
+function sortDuty(list){return list.slice().sort((a,b)=>
+ (a.shift===shiftIdx()?0:1)-(b.shift===shiftIdx()?0:1)||a.dept.localeCompare(b.dept,'zh-Hant')||a.shift-b.shift)}
 let rosterQ='',rosterDept='全部';
 window.setRosterQ=v=>{rosterQ=v;page('roster')};
 window.setRosterDept=v=>{rosterDept=v;page('roster')};
@@ -321,7 +351,7 @@ const BUILDINGS=[['SnowRealm 學院','施工中',270,450],['數據中心','',700
 // fit-to-screen scale + letterbox centering, then camera zoom/pan.
 // Nothing else is ever positioned in screen or % units.
 const WORLD={park:[1000,1500],hq:[1000,1250],'1F':[1000,1778],'2F':[1000,1778],'3F':[1000,1778],'4F':[1000,1778],'5F':[1000,1778],'6F':[1000,1778],RF:[1000,1778],dorm:[1000,1778],market:[1000,1778]};
-const FLOOR_AREA={'1F':'200㎡・20m×10m','2F':'200㎡・20m×10m','3F':'200㎡・20m×10m','4F':'200㎡・20m×10m','5F':'200㎡・20m×10m','6F':'200㎡・20m×10m',RF:'200㎡・天台'};
+const FLOOR_AREA={'1F':'大廳','2F':'創意內容','3F':'策略研究','4F':'成長數據','5F':'品管會客','6F':'高層',RF:'天台'};
 const cam={base:1,zoom:1,tx:0,ty:0};
 function worldSize(){return WORLD[view]||WORLD.hq}
 function fitStage(){const[W,H]=worldSize();
@@ -374,7 +404,7 @@ function render(){fitStage();
    const mk=document.createElement('button');mk.className='bld hot';mk.style.left='180px';mk.style.top='760px';
    mk.innerHTML='生鮮超市・點入<small>買菜回宿舍自己煮</small>';mk.onclick=()=>{view='market';cam.zoom=1;render()};layer.appendChild(mk);
    addCommuters();addParkShoppers();return}
- if(view==='hq'){bg.src=A.hq;;crumb('園區','總部 6層+RF','L1・每層200㎡');
+ if(view==='hq'){bg.src=A.hq;;crumb('園區','總部 6層+RF','L1・整棟');
   addRooms(false);addSpace();
   EMP.forEach(e=>{const el=empEl(e);empEls[e[0]]=el;layer.appendChild(el)});
   addCrowd();addProps();addBall();placeByState();return}
@@ -599,9 +629,11 @@ function head(){const working=tasks.filter(t=>t.s==='進行中').length,
 function menuCard(icon,title,sub,page){return '<div class="menu-card" onclick="page(\''+page+'\')">'+
  '<div class="ic">'+icon+'</div><div><b>'+title+'</b><span>'+sub+'</span></div></div>'}
 function empOf(name){return EMP.find(e=>e[1]===name)||EMP[3]}
-function taskCard(t,i){const e=empOf(t.who);
- return '<div class="card"><div class="row"><img src="'+A[e[0]]+'"><div class="meta">任務#'+esc(t.id??'—')+'・'+esc(effectiveWho(t))+(effectiveWho(t)!==t.who?'（原派 '+esc(t.who)+' 休息轉交當班）':'')+
- '（'+esc(e[2])+'）・目的：'+esc(t.purpose)+'・<span style="color:#2fd4c4;font-weight:800">'+esc(t.s)+'</span></div></div>'+
+function taskCard(t,i){const st=effectiveStaff(t),orig=staffOf(t.who);
+ const sprite=st?st.sprite:empOf(t.who)[0];
+ return '<div class="card"><div class="row"><img src="'+A[sprite]+'"><div class="meta">任務#'+esc(t.id??'—')+'・'+esc(effectiveWho(t))+
+ (st&&orig&&st.name!==orig.name?'（原派 '+esc(t.who)+' 休息，自動轉交同崗位當班）':'')+
+ '（'+esc(st?staffLabel(st)+'・當班中':empOf(t.who)[2])+'）・目的：'+esc(t.purpose)+'・<span style="color:#2fd4c4;font-weight:800">'+esc(t.s)+'</span></div></div>'+
   '<p><b>'+esc(t.t)+'</b></p><p class="meta">交付：'+esc(t.deliver)+'・狀態機：'+esc(STATE_LABEL[taskState(t)])+'（'+taskState(t)+'）</p>'+
  (t.image?'<img class="genimg" src="'+t.image+'" alt="AI 生成圖">':'')+
  (t.output?'<div class="screen"><span class="tag">AI 輸出摘要（待審核）</span>\n'+esc(t.output)+'</div>':'')+
@@ -619,7 +651,7 @@ home:()=>head()+
  menuCard(ICON.brain,'brand-profile・月報','共用品牌檔案','profile')+
  menuCard(ICON.scroll,'公司規章','組織、獎懲、摸魚條款','rules')+
  menuCard(ICON.snow,'雪幣薪資','虛擬薪資與排行','coins')+
- menuCard(ICON.users,'員工名冊・班表','86 人三班輪班，當班名單','roster')+
+ menuCard(ICON.users,'員工名冊・班表','98 人三班輪班，當班名單','roster')+
   menuCard(ICON.cart,'虛擬人類生活','生鮮超市・宿舍煮飯・需求與日常事件','life')+
  '<div class="card"><b>世界系統</b><p class="meta">天氣</p><div class="seg">'+
  ['雪','雨','風','霧','晴'].map(w=>'<button class="'+(weatherMode===w?'on':'')+'" onclick="setWeather(\''+w+'\');page(\'home\')">'+w+'</button>').join('')+
@@ -633,8 +665,15 @@ home:()=>head()+
 scene:()=>{drawer.classList.remove('open');return ''},
 tasks:()=>head()+'<h2>派工</h2><div class="card"><label>任務名稱</label>'+
  '<input id="nt" placeholder="例如：整理本週詢問並跟進報價">'+
+ '<label>負責人搜尋／篩選（全公司 '+(ALL_STAFF.length+2)+' 人，當班優先）</label>'+
+ '<input placeholder="搜尋名字、部門或崗位" value="'+esc(dispatchQ)+'" onchange="setDispatch(\'q\',this.value)">'+
+ deptChips(dispatchDept,"v=>setDispatch('dept',v)")+shiftChips(dispatchShift,"v=>setDispatch('shift',v)")+
  '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div><label>派給誰</label><select id="nw">'+
- EMP.slice(2).map(e=>'<option value="'+esc(e[1])+'">'+esc(e[1])+'（'+esc(e[2])+'）</option>').join('')+
+ DEPARTMENTS.map(([dept])=>{const list=sortDuty(ALL_STAFF.filter(x=>x.dept===dept&&
+   (!dispatchQ||x.name.includes(dispatchQ)||x.dept.includes(dispatchQ)||x.post.includes(dispatchQ))));
+  return list.length?'<optgroup label="'+esc(dept)+'">'+list.map(x=>
+   '<option value="'+esc(x.name)+'">'+esc(x.name)+'（'+esc(x.post)+'・'+SHIFTS[x.shift][0]+
+   (x.shift===shiftIdx()?'・當班':'・休息轉交當班')+'）</option>').join('')+'</optgroup>':''}).join('')+
  '</select></div><div><label>起始階段</label><select id="ns">'+
  STAGES.map(s=>'<option>'+s+'</option>').join('')+'</select></div></div>'+
  '<label>目的</label><div class="seg"><button id="pExp" onclick="setPurpose(\'曝光\')">曝光</button>'+
@@ -642,7 +681,7 @@ tasks:()=>head()+'<h2>派工</h2><div class="card"><label>任務名稱</label>'+
  '<label>交付物（選填）</label><input id="nd" placeholder="例如：需求摘要＋報價草稿">'+
  '<label style="font-weight:600"><input type="checkbox" id="nneed" style="width:auto"> 需董事長批准（報價／對外發布／預算）</label>'+
  '<button class="btn" style="width:100%" onclick="addTask()">派工，先開會再開工</button></div>'+
-  '<h2>流程看板</h2><p class="sub">'+STAGES.join(' → ')+'</p><div class="seg" style="flex-wrap:wrap">'+
+  '<h2>流程看板</h2><p class="sub">'+STAGES.join(' → ')+'</p><div class="chips">'+
  [['all','全部'],['working','工作中'],['queued','排隊'],['review','待審核'],['done','完成'],['error','錯誤']].map(([k,l])=>'<button class="'+(taskFilter===k?'on':'')+'" onclick="taskFilter=\''+k+'\';page(\'tasks\')">'+l+'</button>').join('')+'</div>'+
  '<h2>最近事件</h2><div class="card">'+eventList(()=>true)+'</div>'+
  STAGES.map(st=>{const list=tasks.map((t,i)=>[t,i]).filter(([t])=>t.stage===st&&(taskFilter==='all'||taskState(t)===taskFilter));
@@ -667,22 +706,28 @@ rules:()=>head()+'<h2>公司規章制度</h2><p class="sub">SnowRealm 園區全�
 coins:()=>head()+'<h2>雪幣薪資（SnowCoin）</h2>'+
  '<div class="note" style="border-color:#f7b733">雪幣是公司內部虛擬貨幣，<b>不可兌換真實金錢、不可轉讓、不可提現</b>，只用於員工激勵、排行與園區消費。董事長與執行長不領薪，領「決策點」象徵榮譽。</div>'+
  '<p class="sub" style="margin-top:14px">月薪依職級：專員 8,000／資深 12,000／主管 16,000／總指揮與品管 20,000；班別加給：早班 x1.0／中班 x1.1／夜班 x1.3（夜班加給三成）。任務交付 +200、品管一次通過 +300、成交助攻 +500、退回修改 −200，自動入帳。每月發薪日公布薪資條與排行，季末餘額清零一半，鼓勵消費不囤積。</p>'+
- '<div class="stage">發薪排行（餘額）</div>'+
- Object.entries(coins).sort((a,b)=>b[1]-a[1]).map(([n,c],i)=>{const e=empOf(n);
-  return '<div class="card rank"><span class="no">'+(i+1)+'</span><img src="'+A[e[0]]+
-  '" style="height:64px"><div><b>'+esc(n)+'</b> <span class="meta">'+esc(e[2])+'</span>'+
-  '<div class="meta">月薪 '+c.toLocaleString()+' 雪幣</div></div><span class="bal">'+c.toLocaleString()+'</span></div>'}).join(''),
+ '<div class="stage">發薪排行（全公司 '+(ALL_STAFF.length+2)+' 人，含董事長執行長決策點）</div>'+
+ '<input placeholder="搜尋名字、部門或崗位" value="'+esc(coinQ)+'" onchange="setCoin(\'q\',this.value)">'+
+ deptChips(coinDept,"v=>setCoin('dept',v)")+shiftChips(coinShift,"v=>setCoin('shift',v)")+
+ sortDuty(ALL_STAFF.filter(x=>(coinDept==='全部'||x.dept===coinDept)&&shiftMatch(x,coinShift)&&
+  (!coinQ||x.name.includes(coinQ)||x.dept.includes(coinQ)||x.post.includes(coinQ))))
+ .map(x=>{const base=coins[x.name]??Math.round((/總指揮|品管/.test(x.post)?20000:/經理|策略|總監/.test(x.post)?16000:12000)*[1,1.1,1.3][x.shift]);
+  return{x,bal:base}}).sort((a,b)=>b.bal-a.bal)
+ .map(({x,bal},i)=>'<div class="card compact rank"><span class="no">'+(i+1)+'</span><img src="'+A[x.sprite]+
+  '"><div><b>'+esc(x.name)+'</b> <span class="meta">'+esc(staffLabel(x))+
+  (x.shift===shiftIdx()?'・<b style="color:#2fd4c4">當班中</b>':'・休息')+'</span>'+
+  '<div class="meta">月薪 '+bal.toLocaleString()+' 雪幣</div></div><span class="bal">'+bal.toLocaleString()+'</span></div>').join(''),
  life:()=>head()+'<h2>虛擬人類生活</h2><p class="sub">他們不是工具人：會餓、會累、會想聊天。下班去生鮮超市買菜、回宿舍煮飯吃、聚餐、看電影。休息與生活全在本機模擬，不呼叫 AI、不花 token；雪幣是虛擬幣，不碰真錢。</p>'+
   '<div class="card"><b>宿舍冰箱</b><p class="meta">'+(fridgeItems().length?fridgeItems().map(esc).join('、'):'空的，去超市補貨吧')+'</p>'+
   '<div class="ctlbar"><button class="main" onclick="goView(\'market\')">去生鮮超市</button><button onclick="goView(\'dorm\')">回宿舍</button><button onclick="lifeEventNow()">辦一場生活事件</button></div></div>'+
   '<h2>日常事件紀錄</h2><div class="card">'+(lifeLog.length?lifeLog.slice(0,12).map(x=>'<div class="ev">'+esc(x.t)+'・'+esc(x.text)+'</div>').join(''):'<div class="ev">尚無生活事件</div>')+'</div>'+
   '<h2>當班需求概況</h2>'+EMP.slice(2).map(e=>'<div class="card"><b>'+esc(onDutyName(e[0])||e[1])+'</b><span class="meta"> '+esc(e[2])+'</span>'+needsBars(onDutyName(e[0])||e[1])+'</div>').join(''),
- roster:()=>{const list=ALL_STAFF.filter(x=>(rosterDept==='全部'||x.dept===rosterDept)&&(!rosterQ||x.name.includes(rosterQ)||x.post.includes(rosterQ)));
- return head()+'<h2>員工名冊（'+(ALL_STAFF.length+2)+' 人・三班輪班）</h2><p class="sub">16 部門 28 崗位，每崗位 3 人輪班 8 小時（早 08-16／中 16-24／夜 00-08 台北時間）。目前當班 <b>'+SHIFTS[shiftIdx()][0]+' '+onDutyStaff().length+' 人</b>在大樓；休息 '+(ALL_STAFF.length-onDutyStaff().length)+' 人已離場回家，不碰不花不呼叫任何 AI，任務轉交同崗位當班者。</p>'+
- '<input placeholder="搜尋名字或崗位" value="'+esc(rosterQ)+'" onchange="setRosterQ(this.value)">'+
- '<div class="seg" style="flex-wrap:wrap">'+['全部'].concat(DEPARTMENTS.map(d=>d[0])).map(d=>'<button class="'+(rosterDept===d?'on':'')+'" onclick="setRosterDept(\''+d+'\')">'+d+'</button>').join('')+'</div>'+
- EMP.slice(0,2).map(e=>'<div class="card"><div class="row"><img src="'+A[e[0]]+'"><div><b>'+esc(e[1])+'</b> <span class="meta">'+esc(e[2])+'・彈性工時</span></div></div></div>').join('')+
- list.map(x=>'<div class="card"><div class="row"><img src="'+A[x.sprite]+'"><div><b>'+esc(x.name)+'</b> <span class="meta">'+esc(x.dept)+'・'+esc(x.post)+'・'+x.floor+'・'+SHIFTS[x.shift][0]+' '+SHIFTS[x.shift][1]+(x.shift===shiftIdx()?'・<b style="color:#2fd4c4">當班中</b>':'・休息離場')+'</span><p class="meta">'+esc(x.desc)+'</p></div></div></div>').join('')}};
+ roster:()=>{const list=sortDuty(ALL_STAFF.filter(x=>(rosterDept==='全部'||x.dept===rosterDept)&&shiftMatch(x,rosterShift)&&(!rosterQ||x.name.includes(rosterQ)||x.dept.includes(rosterQ)||x.post.includes(rosterQ))));
+ return head()+'<h2>員工名冊（'+(ALL_STAFF.length+2)+' 人・三班輪班）</h2><p class="sub">16 部門 32 崗位 × 3 班 = 96 位員工，加董事長與執行長共 98 人；每崗位 3 人輪班 8 小時（早 08-16／中 16-24／夜 00-08 台北時間）。目前當班 <b>'+SHIFTS[shiftIdx()][0]+' '+onDutyStaff().length+' 人</b>在大樓；休息 '+(ALL_STAFF.length-onDutyStaff().length)+' 人已離場回家，不碰不花不呼叫任何 AI，任務轉交同崗位當班者。</p>'+
+ '<input placeholder="搜尋名字、部門或崗位" value="'+esc(rosterQ)+'" onchange="setRosterQ(this.value)">'+
+ deptChips(rosterDept,'setRosterDept')+shiftChips(rosterShift,'setRosterShift')+
+ EMP.slice(0,2).map(e=>'<div class="card compact"><div class="row"><img src="'+A[e[0]]+'"><div><b>'+esc(e[1])+'</b> <span class="meta">'+esc(e[2])+'・彈性工時</span></div></div></div>').join('')+
+ list.map(x=>'<div class="card compact"><div class="row"><img src="'+A[x.sprite]+'"><div><b>'+esc(x.name)+'</b> <span class="meta">'+esc(x.dept)+'・'+esc(x.post)+'・'+x.floor+'・'+SHIFTS[x.shift][0]+' '+SHIFTS[x.shift][1]+(x.shift===shiftIdx()?'・<b style="color:#2fd4c4">當班中</b>':'・休息離場，任務自動轉交')+'</span><p class="meta" style="margin:2px 0">'+esc(x.desc)+'</p></div></div></div>').join('')}};
 let purpose='成交';
 window.setPurpose=p=>{purpose=p;pExp.className=p==='曝光'?'on':'';pDeal.className=p==='成交'?'on':''};
 window.page=p=>{drawer.innerHTML='<button class="round" style="float:right" onclick="drawer.classList.remove(\'open\')">'+
@@ -1023,7 +1068,7 @@ function glFrame(ts){requestAnimationFrame(glFrame);
    const yy=y-((t*36+i*22)%150),xx=x+Math.sin(t*2+i)*12;
    glQuad(xx,yy,22,22,null,[1,1,1,.20*(1-((t*36+i*22)%150)/150)],2,false)}});
 }
-requestAnimationFrame(glFrame);
+/* old gl layer disabled: tile engine owns rendering; avoid 2nd WebGL context */
 
 // ===== Virtual-human life simulation (local only, never calls AI) =====
 const GROCERIES=[['蔬果區','青菜與水果',120],['肉品海鮮','雞腿與鮮魚',260],['飲料零食','氣泡水與餅乾',90],['日用品','洗髮精與紙巾',150]];
@@ -1236,36 +1281,87 @@ gc.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%';
 stage.insertBefore(gc,layer);
 bg.style.display='none';document.getElementById('gl').style.display='none';
 document.getElementById('shade').style.display='none';
-const g=gc.getContext('webgl',{alpha:false,antialias:true});
+// Error overlay (small, for debugging; never blocks clicks)
+const errBox=document.createElement('div');
+errBox.style.cssText='position:absolute;left:8px;bottom:8px;z-index:99;max-width:92%;'+
+ 'background:rgba(120,20,20,.88);color:#fff;font-size:22px;line-height:1.35;'+
+ 'padding:6px 10px;border-radius:8px;pointer-events:none;display:none;white-space:pre-wrap';
+stage.appendChild(errBox);
+function showErr(msg){errBox.textContent=msg;errBox.style.display='block'}
+// Canvas 2D fallback: same engine geometry (verts), never a black screen.
+let ctx2=null,fc=null;
+function useFallback(reason){if(ctx2)return;
+ fc=document.createElement('canvas');fc.id='game2d';
+ fc.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none';
+ stage.insertBefore(fc,layer);ctx2=fc.getContext('2d');
+ showErr('WebGL 失敗，已切 Canvas 2D 繪製：'+reason)}
+let g=null;
+try{g=gc.getContext('webgl',{alpha:false,antialias:true})||
+       gc.getContext('experimental-webgl',{alpha:false,antialias:true})}catch(e){g=null}
+if(!g)useFallback('無法建立 WebGL context');
+gc.addEventListener('webglcontextlost',e=>{e.preventDefault();useFallback('WebGL context lost')});
 let prog,buf,texCache=new Map();
-function shader(t,s){const sh=g.createShader(t);g.shaderSource(sh,s);g.compileShader(sh);return sh}
-function ginit(){if(prog||!g)return;
+function shader(t,s){const sh=g.createShader(t);g.shaderSource(sh,s);g.compileShader(sh);
+ if(!g.getShaderParameter(sh,g.COMPILE_STATUS))
+  throw new Error('shader compile: '+g.getShaderInfoLog(sh));return sh}
+function ginit(){if(prog||!g||ctx2)return;
+ try{ginitGL()}catch(e){prog=null;useFallback(e.message)}}
+function ginitGL(){
  const vs='attribute vec2 p;attribute vec2 uv;attribute vec4 col;uniform vec2 res;varying vec2 v;varying vec4 c;'+
  'void main(){v=uv;c=col;vec2 q=(p/res)*2.0-1.0;gl_Position=vec4(q.x,-q.y,0.,1.);}';
  const fs='precision mediump float;varying vec2 v;varying vec4 c;uniform sampler2D tex;uniform float mode;'+
  'void main(){vec4 t=texture2D(tex,v);gl_FragColor=(mode<0.5?vec4(1.):t)*c;}';
  prog=g.createProgram();g.attachShader(prog,shader(g.VERTEX_SHADER,vs));g.attachShader(prog,shader(g.FRAGMENT_SHADER,fs));
- g.linkProgram(prog);g.useProgram(prog);buf=g.createBuffer();
+ g.linkProgram(prog);
+ if(!g.getProgramParameter(prog,g.LINK_STATUS))
+  throw new Error('program link: '+g.getProgramInfoLog(prog));
+ g.useProgram(prog);buf=g.createBuffer();
+ // ROOT-CAUSE FIX: an ARRAY_BUFFER must be bound before vertexAttribPointer,
+ // otherwise it raises INVALID_OPERATION, attributes stay at default (0,0)
+ // and every triangle collapses -> opaque black canvas, labels only.
+ g.bindBuffer(g.ARRAY_BUFFER,buf);
  g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);
  const stride=32;
  [['p',2,0],['uv',2,8],['col',4,16]].forEach(([n,sz,off])=>{const l=g.getAttribLocation(prog,n);
+   if(l<0)throw new Error('attrib missing: '+n);
    g.enableVertexAttribArray(l);g.vertexAttribPointer(l,sz,g.FLOAT,false,stride,off)})}
 function tex(src){if(texCache.has(src))return texCache.get(src);
- const t=g.createTexture(),e={t,ready:false};texCache.set(src,e);
- const img=new Image();img.onload=()=>{g.bindTexture(g.TEXTURE_2D,t);
-  g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,img);
-  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);
-  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);
-  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);e.ready=true};
+ const img=new Image(),e={t:null,img,ready:false};texCache.set(src,e);
+ img.onload=()=>{e.ready=true;
+  if(g&&!ctx2){try{e.t=g.createTexture();g.bindTexture(g.TEXTURE_2D,e.t);
+   g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,img);
+   g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);
+   g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);
+   g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE)}
+  catch(err){useFallback('texture: '+err.message)}}};
  img.src=src;return e}
 let verts=[];
 function tri(a,b,c,col){[a,b,c].forEach(p=>verts.push(p[0],p[1],0,0,col[0],col[1],col[2],col[3]??1))}
 function quad(a,b,c,d,col){tri(a,b,c,col);tri(a,c,d,col)}
 function flush(mode,texture){if(!verts.length)return;
+ if(ctx2){ // Canvas 2D: identical triangle list / sprite quad
+   if(mode>0.5&&texture&&texture.img&&texture.ready){
+     const xs=[verts[0],verts[8],verts[16],verts[40]],ys=[verts[1],verts[9],verts[17],verts[41]];
+     const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+     ctx2.save();
+     if(verts[2]>verts[10]){ctx2.translate(x0+x1,0);ctx2.scale(-1,1);
+       ctx2.drawImage(texture.img,x0,y0,x1-x0,y1-y0)}
+     else ctx2.drawImage(texture.img,x0,y0,x1-x0,y1-y0);
+     ctx2.restore();
+   }else{
+     for(let i=0;i+23<verts.length;i+=24){
+       const r=Math.round(verts[i+4]*255),gr=Math.round(verts[i+5]*255),
+             b=Math.round(verts[i+6]*255),a=verts[i+7];
+       ctx2.fillStyle='rgba('+r+','+gr+','+b+','+a+')';
+       ctx2.beginPath();ctx2.moveTo(verts[i],verts[i+1]);
+       ctx2.lineTo(verts[i+8],verts[i+9]);ctx2.lineTo(verts[i+16],verts[i+17]);
+       ctx2.closePath();ctx2.fill()}}
+   verts=[];return}
+ if(!g||!prog){verts=[];return}
  g.bindBuffer(g.ARRAY_BUFFER,buf);
  g.bufferData(g.ARRAY_BUFFER,new Float32Array(verts),g.DYNAMIC_DRAW);
  g.uniform1f(g.getUniformLocation(prog,'mode'),mode);
- if(texture)g.bindTexture(g.TEXTURE_2D,texture);
+ if(texture&&texture.t)g.bindTexture(g.TEXTURE_2D,texture.t);
  g.drawArrays(g.TRIANGLES,0,verts.length/8);verts=[]}
 function shadeCol(c,f){return[c[0]*f,c[1]*f,c[2]*f,c[3]??1]}
 // iso box: footprint x,y,w,h tiles, height z px
@@ -1352,17 +1448,27 @@ window.engineGo=(id,tx,ty)=>{const e=ents.find(x=>x.id===id);if(e)pathTo(e,tx,ty
 const _render=render;
 render=function(){
  fitStage();layer.innerHTML='';for(const k in empEls)delete empEls[k];
- const tabs=document.getElementById('tabs');tabs.innerHTML='';
- [['park',ICON.trees+'園區'],['hq',ICON.building+'整棟'],['1F','1F'],['2F','2F'],['3F','3F'],
-  ['4F','4F'],['5F','5F'],['6F','6F'],['RF','RF'],['dorm','宿舍'],['market','超市']]
- .forEach(([v,label])=>{const b=document.createElement('button');b.innerHTML=label;
-  if(view===v)b.className='on';b.onclick=()=>{view=v;cam.zoom=1;detail.style.display='none';render()};tabs.appendChild(b)});
+ const tabs=document.getElementById('tabs');tabs.innerHTML='';tabs.classList.remove('open');
+ const VIEWS=[['park','園區'],['hq','整棟'],['1F','1F'],['2F','2F'],['3F','3F'],
+  ['4F','4F'],['5F','5F'],['6F','6F'],['RF','RF 天台'],['dorm','宿舍'],['market','超市']];
+ const cur=(VIEWS.find(([v])=>v===view)||[])[1]||view;
+ const menu=document.createElement('div');menu.className='menu';
+ VIEWS.forEach(([v,label])=>{const b=document.createElement('button');
+  b.innerHTML=(v==='park'?ICON.trees:v==='hq'?ICON.building:'')+label;
+  if(view===v)b.className='on';
+  b.onclick=ev=>{ev.stopPropagation();view=v;cam.zoom=1;detail.style.display='none';render()};
+  menu.appendChild(b)});
+ const fab=document.createElement('button');fab.className='fab';
+ fab.innerHTML=ICON.building+'<span>目前</span><b>'+cur+'</b><span>▾</span>';
+ fab.onclick=ev=>{ev.stopPropagation();tabs.classList.toggle('open')};
+ tabs.appendChild(menu);tabs.appendChild(fab);
+ document.onclick=()=>tabs.classList.remove('open');
  const crumb=(a,b,c)=>{crumbA.textContent=a;crumbB.textContent=b;crumbC.textContent=c};
  if(view==='park')crumb('SnowRealm','園區','L0・總部/宿舍/超市');
- else if(view==='hq')crumb('園區','總部 6層+RF','L1・每層200㎡');
+ else if(view==='hq')crumb('園區','總部 6層+RF','L1・整棟');
  else if(view==='dorm')crumb('園區','員工宿舍','休息區・不呼叫 AI');
  else if(view==='market')crumb('園區','生鮮超市','雪幣消費・不碰真錢');
- else crumb('園區 › 總部',view,FLOOR_AREA[view]||'200㎡');
+ else crumb('園區 › 總部',view,FLOOR_AREA[view]||'');
  buildEnts();ents.forEach(entEl);
  const map=MAPS[view];
  if(map)map.rooms.forEach(r=>{const d=document.createElement('div');d.className='room';
@@ -1376,7 +1482,7 @@ render=function(){
    layer.appendChild(b)})}
  if(view==='hq'){['6F','5F','4F','3F','2F','1F'].forEach((f,i)=>{
    const d=document.createElement('div');d.className='room';
-   d.style.left='120px';d.style.top=(210+i*150)+'px';d.textContent=f+'・200㎡';
+   d.style.left='120px';d.style.top=(210+i*150)+'px';d.textContent=f;
    d.style.cursor='pointer';d.onclick=()=>{view=f;cam.zoom=1;render()};layer.appendChild(d)})}
  placeLabels();
 };
@@ -1428,13 +1534,16 @@ runMeeting=function(task,done){if(meetingActive)return;meetingActive=true;
  },350)};
 // main loop
 let last=0;
+let frameDead=false;
 function frame(ts){requestAnimationFrame(frame);
- if(document.hidden||animMode==='paused'||!g)return;
+ if(frameDead||document.hidden||animMode==='paused')return;
  if(ts-last<15)return;const dt=Math.min(.05,(ts-last)/1000||.016);last=ts;
- ginit();if(!prog)return;
+ try{
+ ginit();if(!prog&&!ctx2)return;
  const[W,H]=worldSize();
- if(gc.width!==W||gc.height!==H){gc.width=W;gc.height=H;g.viewport(0,0,W,H)}
- g.uniform2f(g.getUniformLocation(prog,'res'),W,H);
+ if(gc.width!==W||gc.height!==H){gc.width=W;gc.height=H;if(g)g.viewport(0,0,W,H)}
+ if(fc&&(fc.width!==W||fc.height!==H)){fc.width=W;fc.height=H}
+ if(g&&prog&&!ctx2)g.uniform2f(g.getUniformLocation(prog,'res'),W,H);
  // sky / night gradient bands + snow ground glow
  verts=[];
  for(let i=0;i<8;i++)quad([0,H*i/8],[W,H*i/8],[W,H*(i+1)/8],[0,H*(i+1)/8],
@@ -1463,6 +1572,8 @@ function frame(ts){requestAnimationFrame(frame);
  for(let i=0;i<90;i++){const x=(i*137+t*(18+i%20))%W,y=(i*211+t*(46+i%34))%H;
    quad([x,y],[x+3,y],[x+3,y+3],[x,y+3],[1,1,1,.65])}
  flush(0);
+ }catch(e){if(!ctx2){useFallback(e.message)}
+   else{frameDead=true;showErr('繪製錯誤：'+e.message)}}
 }
 function drawMap(map,t){
  // floor tiles
@@ -1519,7 +1630,7 @@ function drawPerson(e,t){
  const u0=e.flip?1:0,u1=e.flip?0:1;
  verts=[x0,y0,u0,0,1,1,1,1, x0+w,y0,u1,0,1,1,1,1, x0+w,y1,u1,1,1,1,1,1,
         x0,y0,u0,0,1,1,1,1, x0+w,y1,u1,1,1,1,1,1, x0,y1,u0,1,1,1,1,1];
- flush(1,tx.t);
+ flush(1,tx);
 }
 function drawHQ(t){
  // stacked 6 floor slabs, each a real tile plate with mini furniture
@@ -1554,8 +1665,8 @@ function drawHQ(t){
    verts=[];quad([px-14,py],[px,py-6],[px+14,py],[px,py+6],[0,0,0,.35]);flush(0);
    const src=A[e.sprite];if(!src)return;const tx=tex(src);if(!tx.ready)return;
    verts=[px-w/2,py-h-bob,0,0,1,1,1,1, px+w/2,py-h-bob,1,0,1,1,1,1, px+w/2,py,1,1,1,1,1,1,
-          px-w/2,py-h-bob,0,0,1,1,1,1, px+w/2,py,1,1,1,1,1, px-w/2,py,0,1,1,1,1,1];
-   flush(1,tx.t)});
+          px-w/2,py-h-bob,0,0,1,1,1,1, px+w/2,py,1,1,1,1,1,1, px-w/2,py,0,1,1,1,1,1];
+   flush(1,tx)});
 }
 function drawPark(t){
  verts=[];
