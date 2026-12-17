@@ -106,11 +106,15 @@ td,th{padding:8px 6px;border-bottom:1px solid #22385c;text-align:left}
 .steam{stroke:#e0f2fe;fill:none;stroke-width:.28;stroke-linecap:round;opacity:0}
 .brewing .steam{opacity:.9;animation:st 1.4s ease-in-out infinite}
 @keyframes st{0%{transform:translateY(.6px)}100%{transform:translateY(-1.2px)}}
-.door-panel{transform-origin:left center;transition:transform .7s cubic-bezier(.22,1,.36,1)}
+.door-panel{transform-origin:left center}
 .door-open .door-panel{transform:scaleX(.18) skewY(-4deg)}
 .screen-on{fill:#7dd3fc!important}
 .pour{stroke:#fbbf24;stroke-width:.3;opacity:0}
 .brewing .pour{opacity:1}
+
+.door-panel{transform-box:fill-box}
+.pot{transform-box:fill-box;transform-origin:80% 90%}
+.draggable{cursor:grab}.draggable:active{cursor:grabbing}
 </style></head><body>
 <div id="scene"><div id="world"><img id="bg" alt="SnowRealm 總部"><svg id="vec" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="SnowRealm 向量總部">
 <defs>
@@ -374,7 +378,7 @@ PROP_DEFS.forEach(prop=>{const g=document.createElementNS('http://www.w3.org/200
  g.innerHTML=prop.art+'<circle class="pulse" cx="2.6" cy="-6.8" r=".55"/>'+
   '<text x="0" y="3.4">'+esc(prop.label)+'</text>';
  g.addEventListener('pointerdown',ev=>ev.stopPropagation());
- g.addEventListener('click',ev=>{ev.stopPropagation();useProp(prop);});
+ g.addEventListener('click',ev=>{ev.stopPropagation();if(Date.now()-(+g.dataset.dragged||0)<350)return;useProp(prop);});
  propsEl.appendChild(g);prop.el=g;prop.user=null;prop.open=false;prop.mode=0;});
 function useProp(prop){
  if(prop.kind==='door'){prop.open=!prop.open;
@@ -409,6 +413,102 @@ setInterval(()=>{PROP_DEFS.filter(p=>p.kind==='door').forEach(prop=>{
  if(near&&!prop.open){prop.open=true;prop.el.classList.add('door-open');
   clearTimeout(prop._doorT);prop._doorT=setTimeout(()=>{prop.open=false;
    prop.el.classList.remove('door-open');},2600);}});},700);
+
+
+// ---- rigid-body physics (lightweight 2D, self-written) ----
+// bodies: velocity, friction, AABB-ish bounds bounce; door = hinge spring;
+// employees = circle colliders; sleep when everything is still.
+const PHYS={bodies:[],door:{angle:0,vel:0,target:0},pot:{angle:0,vel:0},awake:true};
+PROP_DEFS.forEach(prop=>{
+ if(prop.kind==='chair'){prop.body={x:prop.x,vx:0,r:2.2};PHYS.bodies.push(prop);}
+ if(prop.id==='teapot'||prop.id==='coffee')prop.tilt={angle:0,vel:0};
+});
+// paper ball: draggable rigid body with gravity + floor bounce (2F)
+const ball={floor:'2F',x:47,y:FLOORS['2F'].y-1.2,vx:0,vy:0,r:1.1,drag:false};
+const ballEl=document.createElementNS('http://www.w3.org/2000/svg','g');
+ballEl.setAttribute('class','prop draggable');
+ballEl.innerHTML='<circle cx="0" cy="0" r="1.05" fill="#f8fafc" stroke="#94a3b8" stroke-width=".25"/>'+
+ '<path d="M-.7-.5 q.7.6 1.4 0 M-.6.5 q.6-.5 1.2 0" stroke="#cbd5e1" stroke-width=".22" fill="none"/>'+
+ '<circle class="pulse" cx="1.6" cy="-1.8" r=".5"/><text x="0" y="3.2">紙團</text>';
+propsEl.appendChild(ballEl);
+function placeBall(){ballEl.setAttribute('transform','translate('+ball.x+' '+ball.y+')');}
+placeBall();
+// drag with throw velocity (chair + paper ball), % coordinates via world rect
+function dragify(el,get,set,onThrow){let last=null,vel={x:0,y:0};
+ el.addEventListener('pointerdown',ev=>{ev.stopPropagation();last=[ev.clientX,ev.clientY,performance.now()];
+  vel={x:0,y:0};el.setPointerCapture(ev.pointerId);});
+ el.addEventListener('pointermove',ev=>{if(!last)return;ev.stopPropagation();
+  const r=world.getBoundingClientRect(),now=performance.now(),dt=Math.max(8,now-last[2]);
+  const dx=(ev.clientX-last[0])/r.width*100,dy=(ev.clientY-last[1])/r.height*100;
+  vel={x:dx/dt*16,y:dy/dt*16};const cur=get();set(cur.x+dx,cur.y+dy);
+  last=[ev.clientX,ev.clientY,now];PHYS.awake=true;});
+ el.addEventListener('pointerup',ev=>{if(!last)return;last=null;if(Math.abs(vel.x)+Math.abs(vel.y)>.35)el.dataset.dragged=Date.now();onThrow(vel);});}
+dragify(ballEl,()=>ball,(x,y)=>{ball.drag=true;
+ ball.x=Math.max(FLOORS[ball.floor].min,Math.min(FLOORS[ball.floor].max,x));
+ ball.y=Math.min(FLOORS[ball.floor].y-1.1,y);placeBall();},
+ v=>{ball.drag=false;ball.vx=v.x*.55;ball.vy=v.y*.55;PHYS.awake=true;});
+PROP_DEFS.filter(p=>p.kind==='chair').forEach(prop=>{
+ prop.el.classList.add('draggable');
+ dragify(prop.el,()=>({x:prop.body.x,y:FLOORS[prop.floor].y}),
+  (x)=>{prop.body.x=Math.max(FLOORS[prop.floor].min+2,Math.min(FLOORS[prop.floor].max-2,x));
+   prop.el.setAttribute('transform','translate('+prop.body.x+' '+FLOORS[prop.floor].y+')');},
+  v=>{prop.body.vx=v.x*.8;PHYS.awake=true;});});
+// chair impulse when sat on
+const _useProp=useProp;
+useProp=function(prop){const wasUser=!!prop.user;_useProp(prop);
+ if(prop.kind==='chair'&&!wasUser&&prop.body){prop.body.vx=(Math.random()<.5?-1:1)*(.55+Math.random()*.5);
+  PHYS.awake=true;}};
+let lastT=performance.now();
+function physics(now){requestAnimationFrame(physics);
+ const dt=Math.min(32,now-lastT)/16.7;lastT=now;
+ let moving=false;
+ // chairs: inertia + friction + wall/desk bounce, rider follows
+ PHYS.bodies.forEach(prop=>{const b=prop.body,F=FLOORS[prop.floor];
+  if(Math.abs(b.vx)>.004){moving=true;b.x+=b.vx*dt;b.vx*=Math.pow(.965,dt);
+   if(b.x<F.min+2){b.x=F.min+2;b.vx=Math.abs(b.vx)*.55;}
+   if(b.x>F.max-2){b.x=F.max-2;b.vx=-Math.abs(b.vx)*.55;}
+   prop.el.setAttribute('transform','translate('+b.x+' '+F.y+')');
+   const wheels=prop.el.querySelectorAll('.chair-art circle');
+   wheels.forEach(w=>w.setAttribute('transform','rotate('+(b.x*40)+' '+w.getAttribute('cx')+' '+w.getAttribute('cy')+')'));
+   if(prop.user&&prop.user.el.classList.contains('sitting')){
+    prop.user.x=b.x;prop.user.el.style.transition='none';
+    prop.user.el.style.left=b.x+'%';}}});
+ // door hinge: spring + damping (inertia overshoot)
+ const door=PROP_DEFS.find(p=>p.kind==='door');
+ if(door){const D=PHYS.door;D.target=door.open?1:0;
+  const acc=(D.target-D.angle)*.045-D.vel*.16;D.vel+=acc*dt;D.angle+=D.vel*dt;
+  if(Math.abs(D.vel)>.0004||Math.abs(D.target-D.angle)>.002)moving=true;
+  const panel=door.el.querySelector('.door-panel');
+  if(panel)panel.style.transform='scaleX('+(1-D.angle*.82)+') skewY('+(-D.angle*5)+'deg)';}
+ // teapot/coffee tilt while brewing: gravity spring oscillation
+ PROP_DEFS.forEach(prop=>{if(!prop.tilt)return;const t=prop.tilt;
+  const brewing=prop.el.classList.contains('brewing');
+  const target=brewing?-22:0,acc=(target-t.angle)*.03-t.vel*.14;
+  t.vel+=acc*dt;t.angle+=t.vel*dt;
+  if(Math.abs(t.vel)>.01)moving=true;
+  const pot=prop.el.querySelector('.pot');
+  if(pot)pot.style.transform='rotate('+t.angle+'deg)';});
+ // paper ball gravity + bounce + friction
+ if(!ball.drag&&(Math.abs(ball.vx)>.01||Math.abs(ball.vy)>.01||
+    ball.y<FLOORS[ball.floor].y-1.15)){moving=true;
+  ball.vy+=.045*dt;ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;
+  const F=FLOORS[ball.floor],floorY=F.y-1.1;
+  if(ball.y>floorY){ball.y=floorY;ball.vy*=-.55;ball.vx*=.82;
+   if(Math.abs(ball.vy)<.12)ball.vy=0;}
+  if(ball.x<F.min+1){ball.x=F.min+1;ball.vx=Math.abs(ball.vx)*.6;}
+  if(ball.x>F.max-1){ball.x=F.max-1;ball.vx=-Math.abs(ball.vx)*.6;}
+  ball.vx*=Math.pow(.992,dt);placeBall();}
+ // employee circle collision: no overlap / pass-through
+ const recs=Object.values(empEls);
+ for(let i=0;i<recs.length;i++)for(let j=i+1;j<recs.length;j++){
+  const a=recs[i],b=recs[j];
+  if(a.floor!==b.floor||a.busy||b.busy)continue;
+  const dx=b.x-a.x;
+  if(Math.abs(dx)<4.2&&Math.abs(dx)>.01){const push=(4.2-Math.abs(dx))*.04*Math.sign(dx);
+   a.x-=push;b.x+=push;moving=true;
+   a.el.style.left=a.x+'%';b.el.style.left=b.x+'%';}}
+ PHYS.awake=moving;}
+requestAnimationFrame(physics);
 
 // ---- L3 room + L4 person ----
 const detail=document.getElementById('detail');
