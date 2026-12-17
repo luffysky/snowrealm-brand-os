@@ -15,17 +15,18 @@ body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-
 .crumb{display:flex;align-items:center;gap:8px;background:rgba(8,20,38,.82);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:7px 10px;font-weight:700;white-space:nowrap}
 .crumb .pill{background:#f7b733;color:#1a1405;border-radius:999px;padding:7px 14px}
 .crumb .lv{background:#274a75;border-radius:999px;padding:7px 12px;font-weight:600}
-.wx{position:absolute;top:calc(env(safe-area-inset-top) + 76px);right:12px;z-index:20;background:rgba(8,20,38,.8);border:1px solid rgba(255,255,255,.25);padding:8px 14px;border-radius:999px;font-weight:700}
+.wx{position:absolute;top:calc(env(safe-area-inset-top) + 72px);right:10px;z-index:20;background:rgba(8,20,38,.62);border:1px solid rgba(255,255,255,.2);padding:4px 10px;border-radius:999px;font-weight:600;font-size:12px;opacity:.9}
 .zoom{position:absolute;right:12px;top:46%;z-index:20;display:flex;flex-direction:column;gap:12px}
 .zoom .round{width:58px;height:58px;font-size:28px}
-.tabs{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 12px);z-index:20;display:flex;gap:8px;justify-content:space-between}
-.tabs button{flex:1;padding:13px 2px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(8,20,38,.85);color:#fff;font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px}
+.tabs{position:absolute;left:6px;right:6px;bottom:calc(env(safe-area-inset-bottom) + 10px);z-index:20;display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.tabs button{min-width:0;padding:11px 0;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(8,20,38,.85);color:#fff;font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap;letter-spacing:0}
+.tabs button svg{width:15px;height:15px;flex:none}
 .tabs button.on{background:#f7b733;color:#1a1405;border-color:#f7b733}
-.emp{position:absolute;transform:translate(-50%,-100%);text-align:center;cursor:pointer;z-index:8;transition:left 2.6s linear,top 1.2s ease,opacity .5s}
+.emp{position:absolute;transform:translate(-50%,-100%);text-align:center;cursor:pointer;z-index:8;transition:left 2.6s linear,top 1.6s ease,opacity .5s;display:flex;flex-direction:column;align-items:center}
 .emp img{height:46px;display:block;margin:auto;filter:drop-shadow(0 5px 6px rgba(0,0,0,.55));animation:bob 2.8s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-.emp .nm{display:inline-block;margin-top:2px;padding:2px 9px;border-radius:999px;background:rgba(8,20,38,.88);border:1.5px solid;font-size:11px;font-weight:800;white-space:nowrap}
-.emp.big img{height:120px}.emp.big .nm{font-size:15px;padding:4px 14px}
+.emp .nm{order:-1;display:inline-block;margin-bottom:2px;padding:2px 9px;border-radius:999px;background:rgba(8,20,38,.88);border:1.5px solid;font-size:11px;font-weight:800;white-space:nowrap}
+.emp.big img{height:calc(102px*var(--s,1))}.emp.big .nm{font-size:13px;padding:3px 11px}
 .bubble{position:absolute;left:50%;transform:translate(-50%,-135%);background:#fff;color:#16263f;font-size:12px;font-weight:700;padding:6px 11px;border-radius:14px;white-space:nowrap;z-index:9;box-shadow:0 4px 14px rgba(0,0,0,.4);display:none}
 .bld{position:absolute;transform:translate(-50%,-100%);z-index:7;background:rgba(8,20,38,.88);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:7px 13px;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
 .bld small{display:block;text-align:center;color:#f7b733;font-size:10px}
@@ -108,6 +109,10 @@ const EMP=[
 ['suan','阿算','CRM＋數據分析師','成長／成交','3F',69,47,'#f5b921','數據月報只給一個下一步。','月報只給一個下一步。'],
 ['gu','顧姐','創意總監／品管','品管','1F',74,72,'#ff5964','紅筆巡邏，退件給具體修改。','這裡退回，改完再來。']];
 const FLOORS={'RF':{x:[34,74],y:36},'3F':{x:[32,73],y:47},'2F':{x:[33,70],y:60},'1F':{x:[31,77],y:72}};
+// L2 furniture spots per employee: [x%, y%(feet), depthScale] — desk/sofa/whiteboard/kitchen, staggered depth
+const SPOT={xiaoyan:[17,69,.92],kui:[36,57,.76],qing:[64,51,.68],tang:[83,65,.88],gu:[53,79,1],
+ mo:[30,58,.78],gao:[66,53,.7],heng:[38,56,.78],lin:[58,64,.9],suan:[80,58,.8],
+ leo:[26,66,.9],bai:[72,60,.84]};
 const STAGES=['收案','研究','策略','生成','品管','分發','成交','月報複測'];
 let tasks=store.get('bo-tasks2',null)||[
  {t:'一頁式服務頁報價草稿（健診 NT$8,800？）',who:'葵葵',stage:'收案',purpose:'成交',deliver:'需求摘要＋報價草稿',s:'進行中',need:true},
@@ -156,8 +161,9 @@ function render(){
  // floor closeup
  bg.src=A.room;bg.style.objectPosition='center 40%';crumb('園區 › 總部',view,'L2・約15m');
  const here=EMP.filter(e=>e[4]===view);
- here.forEach((e,i)=>{const c=[...e];c[5]=22+i*(56/Math.max(1,here.length-1||1));c[6]=74;
-  const el=empEl(c,true);empEls[e[0]]=el;layer.appendChild(el)});
+ here.forEach(e=>{const s=SPOT[e[0]]||[50,66,.85];const c=[...e];c[5]=s[0];c[6]=s[1];
+  const el=empEl(c,true);el.style.setProperty('--s',s[2]);
+  el.style.zIndex=8+Math.round(s[1]/8);empEls[e[0]]=el;layer.appendChild(el)});
  addProps(true);addBall();
 }
 function say2(text){detail.style.display='block';
@@ -167,7 +173,7 @@ const PROPS=[['chair',44,66,'坐下滾一圈'],['coffee',70,64,'泡茶'],['drop'
 let doorOpen=false,pcGame=false;
 function addProps(big){
  PROPS.forEach(([icon,x,y,label])=>{const p=document.createElement('button');p.className='prop';
-  p.style.left=x+'%';p.style.top=(big?y-6:y)+'%';p.innerHTML=ICON[icon];p.title=label;
+  p.style.left=x+'%';p.style.top=(big?y-6:y)+'%';if(big){p.style.width='28px';p.style.height='28px'}p.innerHTML=ICON[icon];p.title=label;
   p.onclick=ev=>{ev.stopPropagation();useProp(icon,p)};layer.appendChild(p)})}
 function nearestEmp(x){let best=null,bd=1e9;for(const id in empEls){const el=empEls[id];
  const d=Math.abs(parseFloat(el.style.left)-x);if(d<bd){bd=d;best=id}}return best}
@@ -208,14 +214,20 @@ function showPerson(e){detail.style.display='block';
  esc(t?('目前任務：'+t.t+'\n階段：'+t.stage+'・目的：'+t.purpose+'\n交付：'+t.deliver):'目前無任務，閒置中。')+
  '</div><p><button class="btn ghost" onclick="detail.style.display=\'none\'">關閉</button></p>'}
 // walking inside floor bounds + elevator
-setInterval(()=>{if(view!=='hq')return;const e=EMP[Math.floor(Math.random()*EMP.length)];
+setInterval(()=>{if(view!=='hq'&&!FLOORS[view])return;
+ const pool=view==='hq'?EMP:EMP.filter(e=>e[4]===view);
+ const e=pool[Math.floor(Math.random()*pool.length)];
  const el=empEls[e[0]];if(!el)return;
+ if(view!=='hq'){const spots=Object.values(SPOT);let s,tries=0;
+  do{s=spots[Math.floor(Math.random()*spots.length)];tries++}while(tries<12&&Object.values(empEls).some(o=>o!==el&&Math.abs(parseFloat(o.style.left)-s[0])<15&&Math.abs(parseFloat(o.style.top)-s[1])<9));
+  el.style.left=s[0]+'%';el.style.top=s[1]+'%';el.style.setProperty('--s',s[2]);
+  el.style.zIndex=8+Math.round(s[1]/8);if(Math.random()<.3)say(e[0],e[9]);return}
  if(Math.random()<.16){ // elevator trip
   el.style.left='68%';setTimeout(()=>{el.style.opacity=0;
    setTimeout(()=>{const fl=['1F','2F','3F','RF'][Math.floor(Math.random()*4)];
     e[4]=fl;el.style.top=FLOORS[fl].y+'%';el.style.opacity=1;
     el.style.left=(FLOORS[fl].x[0]+Math.random()*(FLOORS[fl].x[1]-FLOORS[fl].x[0]))+'%';renderTabsOnly()},700)},2600);return}
- const f=FLOORS[e[4]];el.style.left=(f.x[0]+Math.random()*(f.x[1]-f.x[0]))+'%';
+ const f=FLOORS[e[4]];let tx,tries=0;do{tx=f.x[0]+Math.random()*(f.x[1]-f.x[0]);tries++}while(tries<10&&Object.values(empEls).some(o=>o!==el&&Math.abs(parseFloat(o.style.left)-tx)<11&&Math.abs(parseFloat(o.style.top)-f.y)<6));el.style.left=tx+'%';
  el.style.top=f.y+'%';if(Math.random()<.35)say(e[0],e[9])},3400);
 function renderTabsOnly(){const keep=view;render();view=keep}
 setInterval(()=>{const e=EMP[Math.floor(Math.random()*EMP.length)];say(e[0],e[9])},7000);
@@ -241,12 +253,12 @@ function resize(){cv.width=innerWidth;cv.height=innerHeight}resize();addEventLis
 function setWeather(w){weatherMode=w;document.getElementById('fog').style.display=w==='霧'?'block':'none';
  const temp={'雪':-2,'雨':6,'風':1,'霧':3,'晴':9}[w];
  document.getElementById('wx').textContent=w+'・'+temp+'°C 台北';
- parts=Array.from({length:w==='晴'?0:130},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,
-  r:1+Math.random()*2.6,s:.6+Math.random()*1.8}))}
+ parts=Array.from({length:w==='晴'?0:90},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,
+  r:.6+Math.random()*1.1,s:.5+Math.random()*1.2}))}
 setWeather('雪');
 (function loop(){ctx.clearRect(0,0,cv.width,cv.height);
  if(weatherMode==='雪'||weatherMode==='雨'||weatherMode==='風'){
-  ctx.fillStyle='rgba(255,255,255,.9)';ctx.strokeStyle='rgba(170,205,255,.75)';
+  ctx.fillStyle='rgba(255,255,255,.72)';ctx.strokeStyle='rgba(170,205,255,.75)';
   parts.forEach(p=>{p.y+=p.s*(weatherMode==='雨'?4:1);
    p.x+=weatherMode==='風'?2.4:Math.sin(p.y/40)*.5;
    if(p.y>cv.height){p.y=-4;p.x=Math.random()*cv.width}if(p.x>cv.width)p.x=0;
