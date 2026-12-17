@@ -105,10 +105,11 @@ async function db() {
   await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS need_approval BOOLEAN DEFAULT false`;
   await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS output TEXT DEFAULT ''`;
   await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS error_reason TEXT DEFAULT ''`;
+ await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS image TEXT DEFAULT ''`;
   await sql`CREATE TABLE IF NOT EXISTS bo_events (id SERIAL PRIMARY KEY,task_id INT,task_title TEXT,who TEXT,type TEXT NOT NULL,detail TEXT DEFAULT '',created_at TIMESTAMPTZ DEFAULT now())`;
   return sql;
 }
-const qTasks = sql => sql`SELECT id,title AS t,who,stage,purpose,deliver,status AS s,need_approval AS need,output,error_reason FROM bo_tasks ORDER BY id`;
+const qTasks = sql => sql`SELECT id,title AS t,who,stage,purpose,deliver,status AS s,need_approval AS need,output,error_reason,image FROM bo_tasks ORDER BY id`;
 const qEvents = sql => sql`SELECT id,task_id,task_title,who,type,detail,created_at FROM bo_events ORDER BY id DESC LIMIT 60`;
 
 export default async function handler(req, res) {

@@ -27,6 +27,7 @@ async function db(){const url=process.env.DATABASE_URL||process.env.POSTGRES_URL
  await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS need_approval BOOLEAN DEFAULT false`;
  await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS output TEXT DEFAULT ''`;
  await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS error_reason TEXT DEFAULT ''`;
+ await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS image TEXT DEFAULT ''`;
  await sql`CREATE TABLE IF NOT EXISTS bo_events (id SERIAL PRIMARY KEY,task_id INT,task_title TEXT,who TEXT,type TEXT NOT NULL,detail TEXT DEFAULT '',created_at TIMESTAMPTZ DEFAULT now())`;
  await sql`CREATE TABLE IF NOT EXISTS bo_coins (name TEXT PRIMARY KEY,balance INT NOT NULL DEFAULT 0)`;
  await sql`CREATE TABLE IF NOT EXISTS bo_kv (key TEXT PRIMARY KEY,value JSONB NOT NULL)`;
@@ -40,7 +41,7 @@ async function db(){const url=process.env.DATABASE_URL||process.env.POSTGRES_URL
  if(c===0)for(const[name,bal]of Object.entries(seedCoins))
   await sql`INSERT INTO bo_coins(name,balance)VALUES(${name},${bal})`;
  return sql}
-const q=sql=>sql`SELECT id,title AS t,who,stage,purpose,deliver,status AS s,need_approval AS need,output,error_reason FROM bo_tasks ORDER BY id`;
+const q=sql=>sql`SELECT id,title AS t,who,stage,purpose,deliver,status AS s,need_approval AS need,output,error_reason,image FROM bo_tasks ORDER BY id`;
 const qe=sql=>sql`SELECT id,task_id,task_title,who,type,detail,created_at FROM bo_events ORDER BY id DESC LIMIT 60`;
 async function log(sql,title,who,type,detail){const r=await sql`SELECT id FROM bo_tasks WHERE title=${title} ORDER BY id DESC LIMIT 1`;await sql`INSERT INTO bo_events(task_id,task_title,who,type,detail)VALUES(${r[0]?.id??null},${title},${who||''},${EVENTS.includes(type)?type:'狀態變更'},${String(detail||'').slice(0,300)})`}
 export default async function handler(req,res){
