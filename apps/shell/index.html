@@ -6,7 +6,8 @@
 body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#081426;color:#fff;overflow:hidden}
 #scene{position:fixed;inset:0;background:radial-gradient(120% 90% at 50% 0%,#17365e 0%,#0b1e3a 45%,#050f20 100%)}
 #world{position:absolute;inset:0;transition:transform .8s cubic-bezier(.22,1,.36,1);touch-action:none}
-#bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 38%}
+#stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);container-type:inline-size;overflow:hidden;border-radius:6px;box-shadow:0 0 80px rgba(0,0,0,.55)}
+#bg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
 #shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,12,26,.55),transparent 22%,transparent 72%,rgba(4,12,26,.65));pointer-events:none}
 #weather{position:absolute;inset:0;pointer-events:none;z-index:5}
 .fog{position:absolute;inset:0;background:rgba(200,220,245,.28);backdrop-filter:blur(2px);display:none;z-index:5;pointer-events:none}
@@ -23,15 +24,15 @@ body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-
 .tabs button svg{width:15px;height:15px;flex:none}
 .tabs button.on{background:#f7b733;color:#1a1405;border-color:#f7b733}
 .emp{position:absolute;transform:translate(-50%,-100%);text-align:center;cursor:pointer;z-index:8;transition:left 2.6s linear,top 1.6s ease,opacity .5s;display:flex;flex-direction:column;align-items:center}
-.emp img{height:46px;display:block;margin:auto;filter:drop-shadow(0 5px 6px rgba(0,0,0,.55));animation:bob 2.8s ease-in-out infinite}
+.emp img{height:11.5cqw;display:block;margin:auto;filter:drop-shadow(0 5px 6px rgba(0,0,0,.55));animation:bob 2.8s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-.emp .nm{order:-1;display:inline-block;margin-bottom:2px;padding:2px 9px;border-radius:999px;background:rgba(8,20,38,.88);border:1.5px solid;font-size:11px;font-weight:800;white-space:nowrap}
-.emp.big img{height:calc(102px*var(--s,1))}.emp.big .nm{font-size:13px;padding:3px 11px}
+.emp .nm{order:-1;display:inline-block;margin-bottom:2px;padding:.5cqw 2.2cqw;border-radius:999px;background:rgba(8,20,38,.88);border:1.5px solid;font-size:2.9cqw;font-weight:800;white-space:nowrap}
+.emp.big img{height:calc(25cqw*var(--s,1))}.emp.big .nm{font-size:3.4cqw;padding:.7cqw 2.6cqw}
 .bubble{position:absolute;left:50%;transform:translate(-50%,-135%);background:#fff;color:#16263f;font-size:12px;font-weight:700;padding:6px 11px;border-radius:14px;white-space:nowrap;z-index:9;box-shadow:0 4px 14px rgba(0,0,0,.4);display:none}
-.bld{position:absolute;transform:translate(-50%,-100%);z-index:7;background:rgba(8,20,38,.88);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:7px 13px;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
+.bld{position:absolute;transform:translate(-50%,-100%);z-index:7;background:rgba(8,20,38,.88);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:1.6cqw 3cqw;font-weight:800;font-size:3.2cqw;cursor:pointer;white-space:nowrap}
 .bld small{display:block;text-align:center;color:#f7b733;font-size:10px}
 .bld.hot{border-color:#f7b733;color:#ffd97a}
-.prop{position:absolute;transform:translate(-50%,-50%);z-index:7;width:26px;height:26px;border-radius:50%;background:rgba(247,183,51,.55);opacity:.85;border:2px solid #fff3;display:flex;align-items:center;justify-content:center;cursor:pointer;animation:pulse 2.2s infinite;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.prop{position:absolute;transform:translate(-50%,-50%);z-index:7;width:6.4cqw;height:6.4cqw;min-width:22px;min-height:22px;border-radius:50%;background:rgba(247,183,51,.55);opacity:.85;border:2px solid #fff3;display:flex;align-items:center;justify-content:center;cursor:pointer;animation:pulse 2.2s infinite;box-shadow:0 4px 14px rgba(0,0,0,.45)}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(247,183,51,.55)}50%{box-shadow:0 0 0 9px rgba(247,183,51,0)}}
 .prop svg{width:14px;height:14px;stroke:#1a1405}
 #ball{position:absolute;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#c9d4e4);z-index:9;cursor:grab;box-shadow:0 4px 8px rgba(0,0,0,.4);display:none}
@@ -62,7 +63,7 @@ input,select{width:100%;padding:14px;border-radius:14px;border:1px solid #35527a
 .rank .bal{margin-left:auto;color:#f7b733;font-size:24px;font-weight:900}
 .ghost-emp{opacity:.45;filter:blur(.4px)}
 </style></head><body>
-<div id="scene"><div id="world"><img id="bg" alt=""><div id="shade"></div><div id="layer"></div></div>
+<div id="scene"><div id="world"><div id="stage"><img id="bg" alt=""><div id="shade"></div><div id="layer"></div></div></div>
 <canvas id="weather"></canvas><div class="fog" id="fog"></div>
 <div class="top"><button class="round" id="menuBtn" aria-label="選單"></button>
 <div class="crumb"><span id="crumbA">園區</span><span>›</span><span class="pill" id="crumbB">總部</span><span class="lv" id="crumbC">L1・約30m</span></div></div>
@@ -96,23 +97,24 @@ const store={get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse
  set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 // id,name,role,dept,floor,x,y,color,desc,line
 const EMP=[
-['lin','董事長','董事長','董事長室','3F',52,47,'#f7b733','公司最終決策者。報價、對外發布、預算與合約都等他點頭，待批准任務在他門口排隊。','這份我批准，照做。'],
-['xiaoyan','小妍','執行長','執行長室','1F',63,72,'#ff8fb3','日常營運與大陸市場（微信／抖音／小紅書）負責人，產品方向的重要意見來源。與助理小妍同名但不同人。','進度我看一下。'],
-['heng','恆哥','總指揮','總指揮室','3F',35,47,'#d7e3f5','先問目的（曝光或成交）、查有無品牌、派工、彙整交付。','曝光還是成交？先定這個。'],
-['kui','葵葵','客戶經理','前台','1F',34,72,'#ffd23f','訪談收案、需求摘要、報價草稿、進度回報、結案。','茶水間有新零食。'],
-['mo','阿默','研究員','策略','2F',36,60,'#3ddc97','競品與客群證據，附來源與查證日期。','來源呢？查證日期呢？'],
-['gao','高老師','品牌策略師','策略','2F',60,60,'#ff9f43','定位、訊息架構、漏斗修法。','定位先站穩，再談創意。'],
-['qing','青青','文案','創意／內容','1F',46,72,'#2fd4c4','品牌故事、服務頁文案、語氣指南。','這句還不夠好，再想想。'],
+['lin','董事長','董事長','董事長室','3F',52,40.5,'#f7b733','公司最終決策者。報價、對外發布、預算與合約都等他點頭，待批准任務在他門口排隊。','這份我批准，照做。'],
+['xiaoyan','小妍','執行長','執行長室','1F',50,72,'#ff8fb3','日常營運與大陸市場（微信／抖音／小紅書）負責人，產品方向的重要意見來源。與助理小妍同名但不同人。','進度我看一下。'],
+['heng','恆哥','總指揮','總指揮室','3F',40,39.5,'#d7e3f5','先問目的（曝光或成交）、查有無品牌、派工、彙整交付。','曝光還是成交？先定這個。'],
+['kui','葵葵','客戶經理','前台','1F',41,70,'#ffd23f','訪談收案、需求摘要、報價草稿、進度回報、結案。','茶水間有新零食。'],
+['mo','阿默','研究員','策略','2F',42,57.5,'#3ddc97','競品與客群證據，附來源與查證日期。','來源呢？查證日期呢？'],
+['gao','高老師','品牌策略師','策略','2F',56,56.5,'#ff9f43','定位、訊息架構、漏斗修法。','定位先站穩，再談創意。'],
+['qing','青青','文案','創意／內容','1F',61,68.5,'#2fd4c4','品牌故事、服務頁文案、語氣指南。','這句還不夠好，再想想。'],
 ['tang','糖糖','社群經理','創意／內容','1F',55,73,'#ff8fb3','社群內容、趨勢追蹤、第一週排程。','這梗會紅，先存下來。'],
-['leo','Leo','廣告投手','成長／成交','RF',38,36,'#4fc3f7','廣告數據判讀，先看 CPA 再談感覺。','先看 CPA，再談感覺。'],
-['bai','小白','SEO/GEO 專員','成長／成交','RF',70,36,'#e8eef7','AI 可見度稽核、robots／llms.txt。','AI 看不到的頁面等於不存在。'],
-['suan','阿算','CRM＋數據分析師','成長／成交','3F',69,47,'#f5b921','數據月報只給一個下一步。','月報只給一個下一步。'],
-['gu','顧姐','創意總監／品管','品管','1F',74,72,'#ff5964','紅筆巡邏，退件給具體修改。','這裡退回，改完再來。']];
-const FLOORS={'RF':{x:[34,74],y:36},'3F':{x:[32,73],y:47},'2F':{x:[33,70],y:60},'1F':{x:[31,77],y:72}};
+['leo','Leo','廣告投手','成長／成交','RF',56,24.5,'#4fc3f7','廣告數據判讀，先看 CPA 再談感覺。','先看 CPA，再談感覺。'],
+['bai','小白','SEO/GEO 專員','成長／成交','RF',66,23.5,'#e8eef7','AI 可見度稽核、robots／llms.txt。','AI 看不到的頁面等於不存在。'],
+['suan','阿算','CRM＋數據分析師','成長／成交','3F',61,40,'#f5b921','數據月報只給一個下一步。','月報只給一個下一步。'],
+['gu','顧姐','創意總監／品管','品管','1F',67,70,'#ff5964','紅筆巡邏，退件給具體修改。','這裡退回，改完再來。']];
+const FLOORS={'RF':{x:[46,70],y:24},'3F':{x:[37,62],y:40},'2F':{x:[36,61],y:57},'1F':{x:[38,67],y:71}};
+const ELEVATOR_X=60;
 // L2 furniture spots per employee: [x%, y%(feet), depthScale] — desk/sofa/whiteboard/kitchen, staggered depth
-const SPOT={xiaoyan:[17,69,.92],kui:[36,57,.76],qing:[64,51,.68],tang:[83,65,.88],gu:[53,79,1],
- mo:[30,58,.78],gao:[66,53,.7],heng:[38,56,.78],lin:[58,64,.9],suan:[80,58,.8],
- leo:[26,66,.9],bai:[72,60,.84]};
+const SPOT={xiaoyan:[62,58,.9],kui:[30,48,.8],qing:[48,42,.72],tang:[72,66,.95],gu:[40,60,.88],
+ mo:[34,46,.8],gao:[68,58,.9],lin:[30,42,.82],heng:[58,50,.88],suan:[38,72,.92],
+ leo:[55,58,.9],bai:[30,54,.85]};
 const STAGES=['收案','研究','策略','生成','品管','分發','成交','月報複測'];
 let tasks=store.get('bo-tasks2',null)||[
  {t:'一頁式服務頁報價草稿（健診 NT$8,800？）',who:'葵葵',stage:'收案',purpose:'成交',deliver:'需求摘要＋報價草稿',s:'進行中',need:true},
@@ -126,7 +128,7 @@ let tasks=store.get('bo-tasks2',null)||[
  {t:'數據月報與下一步建議',who:'阿算',stage:'月報複測',purpose:'成交',deliver:'月報＋一個下一步',s:'待命',need:false}];
 let coins=store.get('bo-coins',{'恆哥':20000,'顧姐':20000,'高老師':16000,'葵葵':12000,'阿默':12000,'青青':12000,'Leo':12000,'阿算':12000,'糖糖':8000,'小白':8000});
 let view='hq',weatherMode='雪',quantum=false;
-const bg=document.getElementById('bg'),layer=document.getElementById('layer'),world=document.getElementById('world'),
+const bg=document.getElementById('bg'),layer=document.getElementById('layer'),world=document.getElementById('world'),stage=document.getElementById('stage'),
  detail=document.getElementById('detail'),drawer=document.getElementById('drawer');
 const empEls={};
 function empEl(e,big){
@@ -138,9 +140,13 @@ function empEl(e,big){
 function statusOf(e){const t=tasks.find(t=>t.who===e[1]&&t.s==='進行中');return t?'工作中':(e[0]==='tang'?'摸魚中':'待命')}
 function say(id,text){const el=empEls[id];if(!el)return;const b=el.querySelector('.bubble');
  b.textContent=text;b.style.display='block';setTimeout(()=>b.style.display='none',3200)}
-const BUILDINGS=[['GEO 實驗室','施工中',24,26],['大陸分部','施工中',76,24],['數據中心','',82,40],
- ['遊戲街機館','',88,33],['Skill 商店','',16,62],['園區咖啡廳','',84,63],['SnowRealm 學院','施工中',50,82]];
-function render(){
+const BUILDINGS=[['SnowRealm 學院','施工中',27,30],['數據中心','',70,20],['遊戲街機館','',88,36],
+ ['園區咖啡廳','',16,60],['Skill 商店','',84,62],['GEO 實驗室','施工中',30,72],['大陸分部','施工中',18,38]];
+const ASPECT={park:920/1380,hq:920/1150,'1F':720/1280,'2F':720/1280,'3F':720/1280,RF:720/1280};
+function fitStage(){const ar=ASPECT[view]||.8;let w=innerWidth,h=w/ar;
+ if(h>innerHeight){h=innerHeight;w=h*ar}stage.style.width=w+'px';stage.style.height=h+'px'}
+addEventListener('resize',fitStage);
+function render(){fitStage();
  layer.innerHTML='';for(const k in empEls)delete empEls[k];
  const tabs=document.getElementById('tabs');tabs.innerHTML='';
  const counts=f=>EMP.filter(e=>e[4]===f).length;
@@ -149,17 +155,17 @@ function render(){
  .forEach(([v,label])=>{const b=document.createElement('button');b.innerHTML=label;
   if(view===v)b.className='on';b.onclick=()=>{view=v;detail.style.display='none';render()};tabs.appendChild(b)});
  const crumb=(a,b,c)=>{crumbA.textContent=a;crumbB.textContent=b;crumbC.textContent=c};
- if(view==='park'){bg.src=A.park;bg.style.objectPosition='center 30%';crumb('SnowRealm','園區','L0・約200m');
+ if(view==='park'){bg.src=A.park;;crumb('SnowRealm','園區','L0・約200m');
   BUILDINGS.forEach(([n,s,x,y])=>{const b=document.createElement('button');b.className='bld';
    b.style.left=x+'%';b.style.top=y+'%';b.innerHTML=esc(n)+(s?'<small>'+s+'</small>':'');
    b.onclick=()=>say2(n+(s?'（施工中，產品上線後開張）':'營運中'));layer.appendChild(b)});
-  const h=document.createElement('button');h.className='bld hot';h.style.left='50%';h.style.top='58%';
+  const h=document.createElement('button');h.className='bld hot';h.style.left='50%';h.style.top='50%';
   h.innerHTML='Brand OS 總部大樓・點入';h.onclick=()=>{view='hq';render()};layer.appendChild(h);return}
- if(view==='hq'){bg.src=A.hq;bg.style.objectPosition='center 34%';crumb('園區','總部','L1・約30m');
+ if(view==='hq'){bg.src=A.hq;;crumb('園區','總部','L1・約30m');
   EMP.forEach(e=>{const el=empEl(e);empEls[e[0]]=el;layer.appendChild(el)});
   addProps();addBall();return}
  // floor closeup
- bg.src=A[{'1F':'f1','2F':'f2','3F':'f3','RF':'frf'}[view]]||A.room;bg.style.objectPosition='center 42%';crumb('園區 › 總部',view,'L2・約15m');
+ bg.src=A[{'1F':'f1','2F':'f2','3F':'f3','RF':'frf'}[view]]||A.room;;crumb('園區 › 總部',view,'L2・約15m');
  const here=EMP.filter(e=>e[4]===view);
  here.forEach(e=>{const s=SPOT[e[0]]||[50,66,.85];const c=[...e];c[5]=s[0];c[6]=s[1];
   const el=empEl(c,true);el.style.setProperty('--s',s[2]);
@@ -168,12 +174,16 @@ function render(){
 }
 function say2(text){detail.style.display='block';
  detail.innerHTML='<p>'+esc(text)+'</p><button class="btn ghost" onclick="detail.style.display=\'none\'">關閉</button>'}
-const PROPS=[['chair',44,66,'坐下滾一圈'],['coffee',70,64,'泡茶'],['drop',78,70,'喝水'],
- ['door',86,72,'開關門'],['monitor',56,58,'玩電腦'],['cat',26,74,'薛丁格的貓']];
+const PROPS={hq:[['chair',44,59,'坐下滾一圈'],['coffee',69,66,'泡茶'],['drop',65,68,'喝水'],
+ ['door',60,70.5,'開關門'],['monitor',54,53,'玩電腦'],['cat',45,72,'薛丁格的貓']],
+'1F':[['chair',18,40,'坐下滾一圈'],['coffee',47,28,'泡茶'],['drop',64,32,'喝水'],['door',8,68,'開關門'],['monitor',13,36,'玩電腦'],['cat',68,62,'薛丁格的貓']],
+'2F':[['chair',38,42,'坐下滾一圈'],['coffee',66,47,'泡茶'],['drop',72,50,'喝水'],['door',50,74,'開關門'],['monitor',36,34,'玩電腦'],['cat',12,48,'薛丁格的貓']],
+'3F':[['chair',40,36,'坐下滾一圈'],['coffee',82,44,'泡茶'],['drop',88,48,'喝水'],['door',50,30,'開關門'],['monitor',72,32,'玩電腦'],['cat',86,52,'薛丁格的貓']],
+RF:[['chair',72,60,'坐下滾一圈'],['coffee',38,48,'泡茶'],['drop',44,50,'喝水'],['door',16,42,'開關門'],['monitor',84,48,'玩電腦'],['cat',24,56,'薛丁格的貓']]};
 let doorOpen=false,pcGame=false;
 function addProps(big){
- PROPS.forEach(([icon,x,y,label])=>{const p=document.createElement('button');p.className='prop';
-  p.style.left=x+'%';p.style.top=(big?y-6:y)+'%';if(big){p.style.width='24px';p.style.height='24px'}p.innerHTML=ICON[icon];p.title=label;
+ (PROPS[view]||PROPS.hq).forEach(([icon,x,y,label])=>{const p=document.createElement('button');p.className='prop';
+  p.style.left=x+'%';p.style.top=y+'%';p.innerHTML=ICON[icon];p.title=label;
   p.onclick=ev=>{ev.stopPropagation();useProp(icon,p)};layer.appendChild(p)})}
 function nearestEmp(x){let best=null,bd=1e9;for(const id in empEls){const el=empEls[id];
  const d=Math.abs(parseFloat(el.style.left)-x);if(d<bd){bd=d;best=id}}return best}
@@ -182,7 +192,7 @@ function useProp(icon,p){
  const e=EMP.find(e=>e[0]===id);el.style.left=x+'%';
  setTimeout(()=>{
   if(icon==='chair'){el.style.top=(parseFloat(el.style.top)+1.2)+'%';say(id,'坐下，滾一圈。');
-   let v=2.2,pos=x;const roll=()=>{pos+=v;v*=.94;if(pos>76||pos<30)v*=-.7;
+   let v=2.2,pos=x;const roll=()=>{pos+=v;v*=.94;if(pos>67||pos<38)v*=-.7;
     el.style.left=pos+'%';p.style.left=pos+'%';if(Math.abs(v)>.08)requestAnimationFrame(roll)};
    requestAnimationFrame(roll)}
   else if(icon==='coffee')say(id,'茶泡好了，蒸氣上升中。');
@@ -194,9 +204,9 @@ function useProp(icon,p){
    (pcGame?'遊戲畫面：雪地大冒險，糖糖領先中。':'工作畫面：'+esc((tasks.find(t=>t.who===e[1])||{}).t||'整理交付物'))+'</div>'}
   else if(icon==='cat'){const awake=Math.random()<.5;say(id,awake?'開箱：貓醒著，在看你。':'開箱：貓睡著了。')}
  },900)}
-function addBall(){const b=document.createElement('div');b.id='ball';b.style.left='62%';b.style.top='78%';
+function addBall(){const b=document.createElement('div');b.id='ball';b.style.left='52%';b.style.top=(view==='hq'?78:70)+'%';
  b.style.display='block';layer.appendChild(b);
- let drag=null,vx=0,vy=0,px=62,py=78;
+ let drag=null,vx=0,vy=0,px=52,py=view==='hq'?78:70;
  b.onpointerdown=e=>{drag=[e.clientX,e.clientY,px,py];b.setPointerCapture(e.pointerId)};
  b.onpointermove=e=>{if(!drag)return;px=drag[2]+(e.clientX-drag[0])/innerWidth*100;
   py=drag[3]+(e.clientY-drag[1])/innerHeight*100;vx=(e.movementX||0)/8;vy=(e.movementY||0)/8;
@@ -218,12 +228,12 @@ setInterval(()=>{if(view!=='hq'&&!FLOORS[view])return;
  const pool=view==='hq'?EMP:EMP.filter(e=>e[4]===view);
  const e=pool[Math.floor(Math.random()*pool.length)];
  const el=empEls[e[0]];if(!el)return;
- if(view!=='hq'){const spots=Object.values(SPOT);let s,tries=0;
+ if(view!=='hq'){const spots=EMP.filter(e=>e[4]===view).map(e=>SPOT[e[0]]).filter(Boolean);let s,tries=0;
   do{s=spots[Math.floor(Math.random()*spots.length)];tries++}while(tries<12&&Object.values(empEls).some(o=>o!==el&&Math.abs(parseFloat(o.style.left)-s[0])<15&&Math.abs(parseFloat(o.style.top)-s[1])<9));
   el.style.left=s[0]+'%';el.style.top=s[1]+'%';el.style.setProperty('--s',s[2]);
   el.style.zIndex=8+Math.round(s[1]/8);if(Math.random()<.3)say(e[0],e[9]);return}
  if(Math.random()<.16){ // elevator trip
-  el.style.left='68%';setTimeout(()=>{el.style.opacity=0;
+  el.style.left=ELEVATOR_X+'%';setTimeout(()=>{el.style.opacity=0;
    setTimeout(()=>{const fl=['1F','2F','3F','RF'][Math.floor(Math.random()*4)];
     e[4]=fl;el.style.top=FLOORS[fl].y+'%';el.style.opacity=1;
     el.style.left=(FLOORS[fl].x[0]+Math.random()*(FLOORS[fl].x[1]-FLOORS[fl].x[0]))+'%';renderTabsOnly()},700)},2600);return}
