@@ -1,0 +1,4 @@
+{
+  "crons": [{ "path": "/api/queue", "schedule": "*/15 * * * *" }],
+  "functions": { "api/queue.js": { "maxDuration": 60 }, "api/ai.js": { "maxDuration": 60 } }
+}

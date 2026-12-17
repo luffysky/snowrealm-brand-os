@@ -34,7 +34,7 @@ const STAGE_GUIDE = {
 };
 const BRAND_PROFILE = '造界所 / SnowRealm：一整套行銷核心引擎，先生成再優化；入口先問目的（曝光或成交），再查有無品牌。健檢 44/85、行動入口 3/15；AI 搜尋曝光因服務頁未上線列無法驗證。不捏造績效、不保證排名／流量／成交。';
 
-function isAdmin(req) {
+export function isAdmin(req) {
   const expected = process.env.ADMIN_TOKEN;
   if (!expected) return null;
   const a = Buffer.from(String(req.headers['x-admin-token'] || ''));
@@ -95,7 +95,7 @@ async function callProvider(p, prompt) {
         messages: [{ role: 'user', content: prompt }] }) });
   return d?.choices?.[0]?.message?.content?.trim();
 }
-async function db() {
+export async function db() {
   const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   if (!url) return null;
   const sql = neon(url);
@@ -112,11 +112,55 @@ async function db() {
   await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS model TEXT DEFAULT ''`;
   await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ`;
   await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS deliver_ms INT DEFAULT 0`;
+  await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS attempts INT DEFAULT 0`;
+  await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS next_retry TIMESTAMPTZ`;
   await sql`CREATE TABLE IF NOT EXISTS bo_events (id SERIAL PRIMARY KEY,task_id INT,task_title TEXT,who TEXT,type TEXT NOT NULL,detail TEXT DEFAULT '',created_at TIMESTAMPTZ DEFAULT now())`;
   return sql;
 }
-const qTasks = sql => sql`SELECT id,title AS t,who,stage,purpose,deliver,status AS s,need_approval AS need,output,error_reason,image,provider,model,delivered_at,deliver_ms,(deliverable<>'') AS has_deliverable,length(deliverable) AS deliverable_chars FROM bo_tasks ORDER BY id`;
-const qEvents = sql => sql`SELECT id,task_id,task_title,who,type,detail,created_at FROM bo_events ORDER BY id DESC LIMIT 60`;
+export const qTasks = sql => sql`SELECT id,title AS t,who,stage,purpose,deliver,status AS s,need_approval AS need,output,error_reason,image,provider,model,delivered_at,deliver_ms,(deliverable<>'') AS has_deliverable,length(deliverable) AS deliverable_chars FROM bo_tasks ORDER BY id`;
+export const qEvents = sql => sql`SELECT id,task_id,task_title,who,type,detail,created_at FROM bo_events ORDER BY id DESC LIMIT 60`;
+
+export async function executeTask(sql, task) {
+  const list = providers();
+  const title = task.title;
+const configured = list.filter(p => p.key);
+const missing = list.filter(p => !p.key).map(p => p.name);
+if (!configured.length) {
+  const reason = '六家 AI 均未設定 key（' + missing.join('、') + '），未執行。請在 Vercel 環境變數設定 ZHIPU_API_KEY／GEMINI_API_KEY／GROQ_API_KEY／SILICONFLOW_API_KEY／MODELSCOPE_API_KEY／OPENROUTER_API_KEY（大陸平台需實名）後重新部署。';
+  await sql`UPDATE bo_tasks SET status='錯誤',error_reason=${reason} WHERE id=${task.id}`;
+  await sql`INSERT INTO bo_events(task_id,task_title,who,type,detail)VALUES(${task.id},${title},${task.who},'錯誤',${reason.slice(0, 500)})`;
+  return { ok:false, code:503, error:reason, missing };
+}
+await sql`UPDATE bo_tasks SET status='進行中',need_approval=false,error_reason='' WHERE id=${task.id}`;
+const prompt = [
+  '你是造界所 AI 品牌公司的員工「' + task.who + '」，職責：' + (ROLES[task.who] || '依任務階段交付') + '。',
+  'brand-profile 摘要：' + BRAND_PROFILE,
+  '任務：' + task.title,
+  '階段：' + task.stage + '（' + (STAGE_GUIDE[task.stage] || '依階段交付') + '）',
+  '目的：' + (task.purpose || '成交') + '；交付物：' + (task.deliver || '—'),
+  '用繁體中文（台灣用詞）直接產出交付內容，不要前言寒暄；區分已驗證事實與假設；不捏造數據、不保證成效；需要董事長批准的事項（報價／發布／預算）標明待批准。'
+].join('\n');
+const failures = [];
+for (const p of configured) {
+  const t0 = Date.now();
+  try {
+    const output = await callProvider(p, prompt);
+    if (!output) throw new Error('回傳內容為空');
+    const ms = Date.now() - t0;
+    const full = output.slice(0, 30000);
+    const summary = output.replace(/[#>*`|_-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180);
+    await sql`UPDATE bo_tasks SET status='待批准',need_approval=true,output=${summary},deliverable=${full},provider=${p.name},model=${p.model},delivered_at=now(),deliver_ms=${ms},error_reason='',attempts=0,next_retry=NULL WHERE id=${task.id}`;
+    await sql`INSERT INTO bo_events(task_id,task_title,who,type,detail)VALUES(${task.id},${title},${task.who},'狀態變更',${('AI 執行完成・' + p.name + ' ' + p.model + '・' + ms + 'ms').slice(0, 500)})`;
+    return { ok:true, provider:p.name, model:p.model, ms, output:summary, deliverable_chars:full.length, skipped:missing, failures };
+  } catch (e) {
+    failures.push(p.name + '：' + String(e.message || e).slice(0, 200));
+  }
+}
+const reason = 'AI 執行失敗（' + failures.join('；') + '）' + (missing.length ? '；未設定：' + missing.join('、') : '');
+await sql`UPDATE bo_tasks SET status='錯誤',error_reason=${reason.slice(0, 300)} WHERE id=${task.id}`;
+await sql`INSERT INTO bo_events(task_id,task_title,who,type,detail)VALUES(${task.id},${title},${task.who},'錯誤',${reason.slice(0, 500)})`;
+return { ok:false, code:502, error:reason, failures, missing };
+}
 
 export default async function handler(req, res) {
   const list = providers();
@@ -137,44 +181,9 @@ export default async function handler(req, res) {
     const rows = await sql`SELECT * FROM bo_tasks WHERE title=${title} ORDER BY id DESC LIMIT 1`;
     const task = rows[0];
     if (!task) return res.status(404).json({ error: 'task not found' });
-    const configured = list.filter(p => p.key);
-    const missing = list.filter(p => !p.key).map(p => p.name);
-    if (!configured.length) {
-      const reason = '六家 AI 均未設定 key（' + missing.join('、') + '），未執行。請在 Vercel 環境變數設定 ZHIPU_API_KEY／GEMINI_API_KEY／GROQ_API_KEY／SILICONFLOW_API_KEY／MODELSCOPE_API_KEY／OPENROUTER_API_KEY（大陸平台需實名）後重新部署。';
-      await sql`UPDATE bo_tasks SET status='錯誤',error_reason=${reason} WHERE id=${task.id}`;
-      await sql`INSERT INTO bo_events(task_id,task_title,who,type,detail)VALUES(${task.id},${title},${task.who},'錯誤',${reason.slice(0, 500)})`;
-      return res.status(503).json({ error: reason, missing, tasks: await qTasks(sql), events: await qEvents(sql) });
-    }
-    await sql`UPDATE bo_tasks SET status='進行中',need_approval=false,error_reason='' WHERE id=${task.id}`;
-    const prompt = [
-      '你是造界所 AI 品牌公司的員工「' + task.who + '」，職責：' + (ROLES[task.who] || '依任務階段交付') + '。',
-      'brand-profile 摘要：' + BRAND_PROFILE,
-      '任務：' + task.title,
-      '階段：' + task.stage + '（' + (STAGE_GUIDE[task.stage] || '依階段交付') + '）',
-      '目的：' + (task.purpose || '成交') + '；交付物：' + (task.deliver || '—'),
-      '用繁體中文（台灣用詞）直接產出交付內容，不要前言寒暄；區分已驗證事實與假設；不捏造數據、不保證成效；需要董事長批准的事項（報價／發布／預算）標明待批准。'
-    ].join('\n');
-    const failures = [];
-    for (const p of configured) {
-      const t0 = Date.now();
-      try {
-        const output = await callProvider(p, prompt);
-        if (!output) throw new Error('回傳內容為空');
-        const ms = Date.now() - t0;
-        const full = output.slice(0, 30000);
-        const summary = output.replace(/[#>*`|_-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180);
-        await sql`UPDATE bo_tasks SET status='待批准',need_approval=true,output=${summary},deliverable=${full},provider=${p.name},model=${p.model},delivered_at=now(),deliver_ms=${ms},error_reason='' WHERE id=${task.id}`;
-        await sql`INSERT INTO bo_events(task_id,task_title,who,type,detail)VALUES(${task.id},${title},${task.who},'狀態變更',${('AI 執行完成・' + p.name + ' ' + p.model + '・' + ms + 'ms').slice(0, 500)})`;
-        return res.json({ ok: true, provider: p.name, model: p.model, ms, output: summary, deliverable_chars: full.length,
-          skipped: missing, failures, tasks: await qTasks(sql), events: await qEvents(sql) });
-      } catch (e) {
-        failures.push(p.name + '：' + String(e.message || e).slice(0, 200));
-      }
-    }
-    const reason = 'AI 執行失敗（' + failures.join('；') + '）' + (missing.length ? '；未設定：' + missing.join('、') : '');
-    await sql`UPDATE bo_tasks SET status='錯誤',error_reason=${reason.slice(0, 300)} WHERE id=${task.id}`;
-    await sql`INSERT INTO bo_events(task_id,task_title,who,type,detail)VALUES(${task.id},${title},${task.who},'錯誤',${reason.slice(0, 500)})`;
-    return res.status(502).json({ error: reason, failures, missing, tasks: await qTasks(sql), events: await qEvents(sql) });
+    const r = await executeTask(sql, task);
+    const payload = { ...r, tasks: await qTasks(sql), events: await qEvents(sql) };
+    return r.ok ? res.json(payload) : res.status(r.code || 502).json(payload);
   } catch (e) {
     return res.status(500).json({ error: 'internal error' });
   }

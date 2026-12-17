@@ -142,7 +142,16 @@ body.anim-reduced .emp.walking img{animation-duration:.8s}
 .furn.occupied{border-color:#2fd4c4;background:rgba(10,46,44,.9)}
 .emp.sitting img{transform:translateY(16px) scaleY(.9)}
 .bagtag{position:absolute;left:58%;top:52%;z-index:10;background:#f7b733;color:#1a1405;border-radius:999px;padding:3px 10px;font-size:18px;font-weight:900;white-space:nowrap}
-<style>.emp{transition:none!important;z-index:40}.emp .nm{font-size:24px;padding:3px 11px;border:2px solid rgba(255,255,255,.55)}.emp.big .nm{font-size:26px}.room{font-size:22px;padding:3px 11px;opacity:.92}.bld{font-size:27px;padding:7px 14px}.bubble{font-size:26px;padding:7px 13px;z-index:50}</style></style></head><body>
+<style>.emp{transition:none!important;z-index:40}.emp .nm{font-size:calc(13px*var(--inv,1));padding:calc(2px*var(--inv,1)) calc(8px*var(--inv,1));border:calc(1.5px*var(--inv,1)) solid rgba(255,255,255,.55);line-height:1.3}.emp.big .nm{font-size:calc(14px*var(--inv,1))}#stage[data-view="hq"] .emp:not(.big):not(.sel) .nm{display:none}.room{font-size:calc(12px*var(--inv,1));padding:calc(2px*var(--inv,1)) calc(9px*var(--inv,1));opacity:.94}.bld{font-size:calc(14px*var(--inv,1));padding:calc(5px*var(--inv,1)) calc(12px*var(--inv,1));border-width:calc(1.5px*var(--inv,1))}.bld small{font-size:calc(11px*var(--inv,1))}.bubble{font-size:calc(14px*var(--inv,1));padding:calc(6px*var(--inv,1)) calc(11px*var(--inv,1));border-radius:calc(14px*var(--inv,1));z-index:50;max-width:calc(230px*var(--inv,1));white-space:normal;text-align:center;line-height:1.35}.commuter .nm{font-size:calc(12px*var(--inv,1));padding:calc(1px*var(--inv,1)) calc(7px*var(--inv,1))}.shelf{width:calc(190px*var(--inv,1));padding:calc(9px*var(--inv,1)) calc(12px*var(--inv,1))}.shelf b{font-size:calc(17px*var(--inv,1))}.shelf span{font-size:calc(13px*var(--inv,1))}.bagtag{font-size:calc(12px*var(--inv,1))}
+.room{display:none!important}
+#detail{left:auto;right:12px;width:min(560px,calc(100vw - 24px))}
+#drawer{width:min(760px,100vw)}
+@media (min-width:900px){#drawer{border-right:1px solid #24436e;box-shadow:24px 0 60px rgba(0,0,0,.5)}
+ .top{left:18px;right:18px}.crumb{font-size:14px}}
+@media (max-width:480px){.crumb{font-size:12px;padding:4px 6px}.crumb .lv{display:none}
+ .zoom{right:8px}.zoom .round{width:42px;height:42px}
+ .tabs .menu{grid-template-columns:repeat(3,minmax(72px,1fr));max-width:calc(100vw - 20px)}}
+</style>
 <div id="scene"><div id="world"><div id="stage"><img id="bg" alt=""><canvas id="gl"></canvas><div id="shade"></div><div id="layer"></div></div></div>
 <canvas id="weather"></canvas><div class="fog" id="fog"></div>
 <div class="top"><button class="round" id="menuBtn" aria-label="選單"></button>
@@ -351,8 +360,12 @@ function empEl(e,big){
  d.onclick=ev=>{ev.stopPropagation();selectedId=e[0];document.querySelectorAll('.emp').forEach(el=>el.classList.toggle('sel',el.dataset.id===e[0]));showPerson(e)};
  return d}
 function statusOf(e){return STATE_LABEL[stateOf(e)]}
+function placeBubble(el){const b=el.querySelector('.bubble');if(!b)return;
+ const x=parseFloat(el.style.left)||LAY.W/2,edge=150/cam.base;
+ const fx=x<edge?-18:x>LAY.W-edge?-82:-50;
+ b.style.transform='translate('+fx+'%,-135%)'}
 function say(id,text){const el=empEls[id];if(!el)return;const b=el.querySelector('.bubble');
- b.textContent=text;b.style.display='block';setTimeout(()=>b.style.display='none',3200)}
+ b.textContent=text;b.style.display='block';placeBubble(el);setTimeout(()=>b.style.display='none',3200)}
 const BUILDINGS=[['SnowRealm 學院','施工中',270,450],['數據中心','',700,300],['遊戲街機館','',880,540],
  ['園區咖啡廳','',160,900],['Skill 商店','',840,930],['GEO 實驗室','施工中',300,1080],['大陸分部','施工中',180,570]];
 // ===== Single world coordinate system =====
@@ -361,14 +374,26 @@ const BUILDINGS=[['SnowRealm 學院','施工中',270,450],['數據中心','',700
 // in world units (px inside #stage). Rendering = ONE transform on #stage:
 // fit-to-screen scale + letterbox centering, then camera zoom/pan.
 // Nothing else is ever positioned in screen or % units.
-const WORLD={park:[780,1500],hq:[780,1500],'1F':[780,1500],'2F':[780,1500],'3F':[780,1500],'4F':[780,1500],'5F':[780,1500],'6F':[780,1500],RF:[780,1500],dorm:[780,1500],market:[780,1500]};
+// Responsive world: the scene rectangle matches the viewport aspect
+// (landscape desktop gets a wide world, portrait phone a tall one), so the
+// whole scene always fits with no cropping and no empty letterbox band.
+let LAY={W:780,H:1500,TW:37,TH:112,OX:20,OY:118};
+function computeLayout(){const aw=Math.max(280,innerWidth),ah=Math.max(280,innerHeight),aspect=aw/ah;
+ let W,H,OY;
+ if(aspect>=1){W=1600;H=Math.round(W/aspect);OY=86}
+ else{W=780;H=Math.round(W/aspect);OY=118}
+ H=Math.max(760,Math.min(1750,H));
+ LAY={W,H,OX:20,OY,TW:(W-40)/20,TH:(H-OY-38)/12};
+ return LAY}
 const FLOOR_AREA={'1F':'大廳','2F':'創意內容','3F':'策略研究','4F':'成長數據','5F':'品管會客','6F':'高層',RF:'天台'};
 const cam={base:1,zoom:1,tx:0,ty:0};
-function worldSize(){return WORLD[view]||WORLD.hq}
-function fitStage(){const[W,H]=worldSize();
+function worldSize(){return[LAY.W,LAY.H]}
+function fitStage(){computeLayout();const[W,H]=worldSize();
  stage.style.width=W+'px';stage.style.height=H+'px';
+ stage.dataset.view=view;
  const aw=innerWidth,ah=innerHeight;
- cam.base=Math.max(aw/W,ah/H); // cover: rectangle scene fills phone, no void/letterbox
+ cam.base=Math.min(aw/W,ah/H); // contain: whole scene in frame, never cropped
+ stage.style.setProperty('--inv',String(1/(cam.base*cam.zoom))); // DOM labels stay screen-sized
  if(cam.zoom<=1.001){cam.zoom=1;
   cam.tx=(aw-W*cam.base)/2;cam.ty=(ah-H*cam.base)/2}
  applyCam()}
@@ -377,24 +402,31 @@ function applyCam(){const[W,H]=worldSize(),s=cam.base*cam.zoom;
  const cx=(innerWidth-W*s)/2,cy=(innerHeight-H*s)/2;
  cam.tx=Math.min(cx+mx,Math.max(cx-mx,cam.tx));
  cam.ty=Math.min(cy+my,Math.max(cy-my,cam.ty));
- stage.style.transform='translate('+cam.tx+'px,'+cam.ty+'px) scale('+s+')'}
+ stage.style.transform='translate('+cam.tx+'px,'+cam.ty+'px) scale('+s+')';
+ stage.style.setProperty('--inv',String(1/Math.max(.05,s)))}
 function resetCam(){cam.zoom=1;fitStage()}
 // Nameplate collision: estimate world rects, stagger plates vertically
 // (plate transform only; person world position never changes for labels).
-function layoutNameplates(){const items=Object.values(empEls).map(el=>{
+function layoutNameplates(){const inv=1/Math.max(.05,cam.base*cam.zoom);
+ const items=Object.values(empEls).map(el=>{
   const nm=el.querySelector('.nm');if(!nm)return null;
   const big=el.classList.contains('big');
-  const w=nm.textContent.length*(big?30:21)+36,h=big?48:36;
-  return{el,nm,x:parseFloat(el.style.left),y:parseFloat(el.style.top)-(big?330:140),w,h,dy:0}}).filter(Boolean);
+  if(view==='hq'&&!big)return null; // crowd tags hidden in whole-building view
+  const w=(nm.textContent.length*(big?14:13)+24)*inv,h=24*inv;
+  return{el,nm,x:parseFloat(el.style.left)||0,y:(parseFloat(el.style.top)||0)-h/2,w,h,dy:0}}).filter(Boolean);
  items.sort((a,b)=>a.y-b.y||a.x-b.x);
- for(let pass=0;pass<6;pass++){let moved=false;
+ const step=26*inv,maxUp=3*step;
+ for(let pass=0;pass<8;pass++){let moved=false;
   for(let i=0;i<items.length;i++)for(let j=i+1;j<items.length;j++){
    const a=items[i],b=items[j];
-   if(Math.abs(a.y-b.y)<70&&Math.abs(a.x-b.x)<(a.w+b.w)/2+8&&Math.abs((a.y+a.dy)-(b.y+b.dy))<(a.h+b.h)/2+6&&b.dy>-96){
-    b.dy-=(a.h+12);moved=true}}
+   if(Math.abs(a.x-b.x)<(a.w+b.w)/2+4*inv&&Math.abs((a.y+a.dy)-(b.y+b.dy))<(a.h+b.h)/2+3*inv&&b.dy>-maxUp){
+    b.dy-=step;moved=true}}
   if(!moved)break}
  items.forEach(it=>{it.nm.style.transform=it.dy?'translateY('+it.dy+'px)':''})}
-addEventListener('resize',fitStage);
+let _rszT=null,_layKey='';
+addEventListener('resize',()=>{fitStage();clearTimeout(_rszT);
+ _rszT=setTimeout(()=>{const k=LAY.W+'x'+LAY.H;
+  if(k!==_layKey){_layKey=k;render()}},160)});
 function render(){fitStage();
  layer.innerHTML='';for(const k in empEls)delete empEls[k];
  const tabs=document.getElementById('tabs');tabs.innerHTML='';
@@ -592,8 +624,11 @@ setInterval(()=>{if(animMode==='paused')return;const e=EMP[Math.floor(Math.rando
    cam.zoom=Math.min(1.8,Math.max(1,z0*Math.hypot(a[0]-b[0],a[1]-b[1])/d0));applyCam()}});
  const end=e=>pts.delete(e.pointerId);
  sc.addEventListener('pointerup',end);sc.addEventListener('pointercancel',end);
- zin.onclick=()=>{cam.zoom=Math.min(1.8,cam.zoom*1.25);applyCam()};
- zout.onclick=()=>{cam.zoom=Math.max(1,cam.zoom/1.3);if(cam.zoom===1)fitStage();else applyCam()}})();
+ const zoomAt=f=>{const old=cam.zoom;cam.zoom=Math.min(1.8,Math.max(1,cam.zoom*f));
+  if(cam.zoom===1){fitStage();return}
+  const r=cam.zoom/old,cx=innerWidth/2,cy=innerHeight/2;
+  cam.tx=cx-(cx-cam.tx)*r;cam.ty=cy-(cy-cam.ty)*r;applyCam()};
+ zin.onclick=()=>zoomAt(1.25);zout.onclick=()=>zoomAt(1/1.3)})();
 // weather canvas
 const cv=document.getElementById('weather'),ctx=cv.getContext('2d');let parts=[];
 function resize(){cv.width=innerWidth;cv.height=innerHeight}resize();addEventListener('resize',resize);
@@ -630,6 +665,22 @@ async function apiPost(body){try{const r=await fetch('/api/state',{method:'POST'
  const d=await r.json();if(d.tasks){tasks=d.tasks;store.set('bo-tasks2',tasks)}
  if(d.events)events=d.events;setConn(true);return d}catch(e){setConn(false);return null}}
 loadState();
+// Cloud queue: signed-in shell nudges auto-execution every 45s
+// (Vercel Cron also triggers server-side; resting shift never runs).
+let queueBusy=false;
+async function queueTick(){const t=sessionStorage.getItem('bo-admin');
+ if(!t||queueBusy||document.hidden)return;
+ if(!tasks.some(x=>x.s==='待辦'||x.s==='待命'||x.s==='錯誤'))return;
+ queueBusy=true;
+ try{const r=await fetch('/api/queue',{method:'POST',
+   headers:{'Content-Type':'application/json','x-admin-token':t},body:'{}'});
+  const d=await r.json().catch(()=>({}));
+  if(r.ok&&d.ran>0){if(d.tasks){tasks=d.tasks;store.set('bo-tasks2',tasks)}
+   if(d.events)events=d.events;setConn(true);render();
+   say2('佇列自動執行 '+d.ran+' 件，交付物已寫入，待董事長批准。')}
+ }catch(e){}
+ queueBusy=false}
+setInterval(queueTick,45000);setTimeout(queueTick,6000);
 // drawer pages
 function head(){const working=tasks.filter(t=>t.s==='進行中').length,
  wait=tasks.filter(t=>t.s==='待批准').length;
@@ -872,10 +923,10 @@ window.aiRun=async i=>{const t=tasks[i];if(!t||aiBusy!==null)return;
  aiBusy=null;placeByState();page('tasks')};
 window.addTask=async()=>{const t=document.getElementById('nt').value.trim();if(!t)return;
  const task={t,who:nw.value,stage:ns.value,purpose,deliver:nd.value||'—',
-  s:nneed.checked?'待批准':'進行中',need:nneed.checked};
+  s:nneed.checked?'待批准':'待辦',need:nneed.checked};
  tasks.push(task);store.set('bo-tasks2',tasks);
  await apiPost({action:'add',...task});
- if(task.stage==='會議'){runMeeting(task,async()=>{task.stage='收案';task.s=nneed.checked?'待批准':'進行中';
+ if(task.stage==='會議'){runMeeting(task,async()=>{task.stage='收案';task.s=nneed.checked?'待批准':'待辦';
    store.set('bo-tasks2',tasks);
    await apiPost({action:'update',title:task.t,who:task.who,stage:'收案',status:task.s,need:task.need,eventType:'晨會結論'});render()})}
  else page('tasks')};
@@ -931,9 +982,9 @@ function addCommuters(){
  const on=ALL_STAFF.filter(x=>x.shift===shiftIdx()).slice(0,4);
  const mk=(x,fromDorm,i)=>{const d=document.createElement('div');d.className='commuter';
   d.innerHTML='<img src="'+A[x.sprite]+'" alt=""><span class="nm">'+esc(x.name)+(fromDorm?' 上班去':' 回宿舍')+'</span>';
-  d.style.left=(fromDorm?820:540)+'px';d.style.top=(fromDorm?640:730)+'px';layer.appendChild(d);
-  setTimeout(()=>{d.style.left=(fromDorm?540:820)+'px';d.style.top=(fromDorm?730:640)+'px'},400+i*900);
-  setTimeout(()=>{if(d.isConnected){d.style.left=(fromDorm?820:540)+'px';d.style.top=(fromDorm?640:730)+'px'}},7600+i*900)};
+  d.style.left=(fromDorm?LAY.W-110:LAY.W*.62)+'px';d.style.top=(fromDorm?LAY.H*.42:LAY.H*.48)+'px';layer.appendChild(d);
+  setTimeout(()=>{d.style.left=(fromDorm?LAY.W*.62:LAY.W-110)+'px';d.style.top=(fromDorm?LAY.H*.48:LAY.H*.42)+'px'},400+i*900);
+  setTimeout(()=>{if(d.isConnected){d.style.left=(fromDorm?LAY.W-110:LAY.W*.62)+'px';d.style.top=(fromDorm?LAY.H*.42:LAY.H*.48)+'px'}},7600+i*900)};
  on.forEach((x,i)=>mk(x,true,i));off.forEach((x,i)=>mk(x,false,i+2));
 }
 function addDormStaff(){
@@ -1186,8 +1237,8 @@ window.shopTrip=idOrName=>{const name=actorName(idOrName);drawer.classList.remov
   view='park';cam.zoom=1;detail.style.display='none';render();
   const d=document.createElement('div');d.className='commuter';
   d.innerHTML='<img src="'+A[actorSprite(name)]+'" alt=""><span class="nm">'+esc(name)+' 去超市</span>';
-  d.style.left='820px';d.style.top='640px';layer.appendChild(d);
-  setTimeout(()=>{d.style.left='190px';d.style.top='720px'},300);
+  d.style.left=(LAY.W-110)+'px';d.style.top=(LAY.H*.42)+'px';layer.appendChild(d);
+  setTimeout(()=>{d.style.left='150px';d.style.top=(LAY.H*.48)+'px'},300);
   setTimeout(()=>{view='market';cam.zoom=1;render();addShopper(name,true)},3600)};
 function addShopper(name,active){
   const d=document.createElement('div');d.className='emp crowd';d.dataset.id='shopper';
@@ -1247,9 +1298,9 @@ function addParkShoppers(){
   const off=ALL_STAFF.filter(x=>x.shift!==shiftIdx()).slice(20,23);
   off.forEach((x,i)=>{const d=document.createElement('div');d.className='commuter';
     d.innerHTML='<img src="'+A[x.sprite]+'" alt=""><span class="nm">'+esc(x.name)+' 買菜去</span>';
-    d.style.left='820px';d.style.top='640px';layer.appendChild(d);
-    setTimeout(()=>{d.style.left='190px';d.style.top='720px'},500+i*1100);
-    setTimeout(()=>{if(d.isConnected){d.style.left='820px';d.style.top='640px'}},7200+i*1100)});
+    d.style.left=(LAY.W-110)+'px';d.style.top=(LAY.H*.42)+'px';layer.appendChild(d);
+    setTimeout(()=>{d.style.left='150px';d.style.top=(LAY.H*.48)+'px'},500+i*1100);
+    setTimeout(()=>{if(d.isConnected){d.style.left=(LAY.W-110)+'px';d.style.top=(LAY.H*.42)+'px'}},7200+i*1100)});
 }
 // Needs tick: work drains, rest recovers. Local simulation only.
 setInterval(()=>{if(animMode==='paused')return;
@@ -1280,7 +1331,7 @@ setInterval(()=>{if(Math.random()<.35&&view==='dorm')addLife(LIFE_EVENTS[Math.fl
 // collision, interaction point. People: A* pathfinding around furniture,
 // y-sort depth, walk animation, sitting. Dorm/market/park = other maps.
 (function(){
-const TW=37,TH=112; // rectangular 2.5D tile size (management-game floor plan)
+let TW=37,TH=112; // rectangular 2.5D tile size, synced from LAY each frame
 const GW=20,GH=12;
 const MAT={wood:[.66,.47,.30],wood2:[.57,.39,.25],tile:[.72,.80,.87],carpet:[.27,.40,.64],carpet2:[.46,.34,.60],grass:[.38,.56,.40],snow:[.90,.93,.98],path:[.58,.55,.50],kitchen:[.82,.74,.60],gym:[.32,.37,.46],roof:[.50,.42,.36],market:[.84,.85,.81],bedroom:[.52,.44,.58]};
 const ROOMDEF={
@@ -1372,7 +1423,34 @@ function astar(map,sx,sy,tx,ty){
    seen.set(key,node);open.push(node)}}
  return[]}
 // iso projection into world units (stage 1000 x H)
-function origin(){return[20,118]} // rectangular floor: x 20..760, y 118..1462 in 780x1500 world
+function origin(){return[LAY.OX,LAY.OY]} // rectangular floor fills the responsive world
+function personH(e){const base=Math.max(92,Math.min(150,LAY.TH*1.28));return e&&e.lead?base:base*.88}
+const HQ_BAND={'6F':.285,'5F':.405,'4F':.525,'3F':.645,'2F':.775,'1F':.905};
+const HQ_FLOORS=['6F','5F','4F','3F','2F','1F'];
+const HQ_ZONES={'6F':['董事長室','執行長室','總指揮','董事會議'],
+ '5F':['客戶經理','品管','人資','培訓會客'],
+ '4F':['廣告','SEO/GEO','數據CRM','財務','工程'],
+ '3F':['研究','策略','小會議','資料檔案'],
+ '2F':['文案','社群','設計','休息區'],
+ '1F':['行政','客服','大會議室','茶水間','健身房']};
+const LEAD_ZONE={lin:'董事長室',xiaoyan:'執行長室',heng:'總指揮',kui:'客戶經理',
+ mo:'研究',gao:'策略',qing:'文案',tang:'社群',leo:'廣告',bai:'SEO/GEO',suan:'數據CRM',gu:'品管'};
+function hqLayout(){const W=LAY.W,H=LAY.H,top=H*.075,bot=H*.965;
+ const bh=(bot-top)/6,left=W*.055,right=W*.985;
+ return{W,H,top,bot,bh,left,right,
+  band:f=>{const i=HQ_FLOORS.indexOf(f);return[top+i*bh,top+(i+1)*bh]},
+  zone:(f,z)=>{const zs=HQ_ZONES[f]||[],i=Math.max(0,zs.indexOf(z));
+   const zw=(right-left)/Math.max(1,zs.length);return[left+i*zw,left+(i+1)*zw]}}}
+function hqRect(){const W=LAY.W,H=LAY.H;
+ const bh=Math.min(H-104,W*.94*760/517),bw=bh*517/760;
+ const base=H-Math.max(44,Math.min(190,(H-bh)*.32));
+ return{W,H,cx:W/2,bw,bh,base,top:base-bh}}
+function hqPersonH(e){const L=hqLayout();const h=Math.max(40,Math.min(96,L.bh*.62));return e&&e.lead?h:h*.85}
+function hqPos(e){const L=hqLayout(),f=e.floor||'1F';
+ const zname=(e.staff&&e.staff.dept)||LEAD_ZONE[e.id]||(HQ_ZONES[f]||[])[0];
+ const[zx0,zx1]=L.zone(f,zname),[by0,by1]=L.band(f);
+ const seed=((e.x*37+e.y*53)%100)/100;
+ return[zx0+(zx1-zx0)*(.22+seed*.56),by1-Math.max(16,L.bh*.16)]}
 function iso(x,y,z){const[ox,oy]=origin();return[ox+x*TW,oy+y*TH-(z||0)]}
 function isoInv(wx,wy){const[ox,oy]=origin();return[(wx-ox)/TW,(wy-oy)/TH]}
 // WebGL renderer: batched colored triangles + textured sprite quads
@@ -1508,7 +1586,8 @@ function drawFurn(f,t){
  const name=furnSprite(f);
  const c=iso(f.x+f.w/2,f.y+f.h/2,0);
  const baseY=iso(f.x,f.y+f.h,0)[1]-4;
- const width=(f.w*TW+34)*(SPR_SCALE[name]||.85)*1.08;
+ let width=(f.w*TW+34)*(SPR_SCALE[name]||.85)*1.08;
+ if(name&&SPR[name])width=Math.min(width,TH*1.8*SPR[name][0]/SPR[name][1]);
  if(name&&drawSprite(name,c[0],baseY,width)){
    if(f.type==='fire'){verts=[];const fl=1+.15*Math.sin(t*9+f.x);
      quad([c[0]-34*fl,baseY-58],[c[0]+34*fl,baseY-58],[c[0]+34*fl,baseY-8],[c[0]-34*fl,baseY-8],[1,.6,.2,.14]);flush(0)}
@@ -1550,6 +1629,10 @@ function buildEnts(){
  onDutyStaff().filter(s=>s.floor===view&&!POST_LEAD[s.post]).forEach((s,i)=>{
    if(ents.some(e=>e.name===s.name))return;
    const[x,y]=freeSpot(map,i*5+7);const en=mkEnt('crowd'+view+i,s.name,s.sprite,x,y);en.staff=s;ents.push(en)});
+ // seat people at desks (working pose), spread across the floor
+ const desks=map.furn.filter(f=>f.type==='desk'||f.type==='table');
+ ents.forEach((e,i)=>{const d=desks[(i*2)%Math.max(1,desks.length)];
+  if(d){e.x=Math.max(0,Math.min(GW-1,d.x+d.w/2));e.y=Math.max(0,Math.min(GH-1,d.y+d.h+.15));e.sitting=true}});
 }
 function entEl(e){
  const d=document.createElement('div');d.className='emp'+(e.lead?' big':'');d.dataset.id=e.id;
@@ -1564,7 +1647,7 @@ function selectEnt(e){selectedId=e.id;commanded[e.id]=Date.now()+30000;
    (e.rest?' 休息中，在宿舍生活，不呼叫 AI。':' 點地面或家具指揮他走過去。'));
  say(e.id,'在，聽你指揮。')}
 function sayEnt(e,text){if(!e.el)return;const b=e.el.querySelector('.bubble');
- b.textContent=text;b.style.display='block';clearTimeout(e._bt);
+ b.textContent=text;b.style.display='block';placeBubble(e.el);clearTimeout(e._bt);
  e._bt=setTimeout(()=>b.style.display='none',3200)}
 // override say/moveEmp to engine entities
 const _say=say;
@@ -1608,20 +1691,22 @@ render=function(){
  if(view==='park'){[['Brand OS 總部','hq',10,4],['員工宿舍','dorm',16,8],['生鮮超市','market',4,8],
    ['GEO 實驗室・施工中',null,4,3],['Skill 商店・施工中',null,16,3],['學院・施工中',null,10,10]]
   .forEach(([n,v,x,y])=>{const b=document.createElement('button');b.className='bld'+(v?' hot':'');
-   const p=iso(x,y,190);b.style.left=p[0]+'px';b.style.top=p[1]+'px';b.innerHTML=esc(n);
+   const p=iso(x,y,Math.max(110,Math.min(210,TH*1.65)));b.style.left=p[0]+'px';b.style.top=p[1]+'px';b.innerHTML=esc(n);
    b.onclick=()=>{if(v){view=v;cam.zoom=1;render()}else say2(n+'：產品上線後開張。')};
    layer.appendChild(b)})}
- if(view==='hq'){['6F','5F','4F','3F','2F','1F'].forEach((f,i)=>{
+ if(view==='hq'){const r=hqRect();
+   ['6F','5F','4F','3F','2F','1F'].forEach(f=>{
    const d=document.createElement('div');d.className='room';
-   d.style.left='52px';d.style.top=((1500-1020*1.47)+(1020*1.47)*([.285,.405,.525,.645,.775,.905][i]||.9)-40)+'px';d.textContent=f;
-   d.style.cursor='pointer';d.onclick=()=>{view=f;cam.zoom=1;render()};layer.appendChild(d)})}
+   d.style.left=Math.max(30/cam.base,r.cx-r.bw/2+r.bw*.13)+'px';
+   d.style.top=(r.top+r.bh*(HQ_BAND[f]-.055))+'px';d.textContent=f;
+   d.style.cursor='pointer';d.style.pointerEvents='auto';
+   d.onclick=()=>{view=f;cam.zoom=1;render()};layer.appendChild(d)})}
  placeLabels();
 };
 function placeLabels(){ents.forEach(e=>{if(!e.el)return;
  let p;
- if(view==='hq'){const fi=['6F','5F','4F','3F','2F','1F'].indexOf(e.floor||'1F');
-   p=[150+((e.x*37+e.y*53)%480),(1500-1020*1.47)+(1020*1.47)*([.285,.405,.525,.645,.775,.905][fi]||.9)-84]}
- else p=iso(e.x+.5,e.y+.5,150);
+ if(view==='hq'){const q=hqPos(e);p=[q[0],q[1]-hqPersonH(e)-4/cam.base]}
+ else p=iso(e.x+.5,e.y+.5,personH(e)+6/cam.base);
  e.el.style.left=p[0]+'px';e.el.style.top=p[1]+'px';
  e.el.style.zIndex=60+Math.round(e.y*4)})}
 // click ground/furniture -> pathfind
@@ -1671,9 +1756,11 @@ function frame(ts){requestAnimationFrame(frame);
  if(ts-last<15)return;const dt=Math.min(.05,(ts-last)/1000||.016);last=ts;
  try{
  ginit();if(!prog&&!ctx2)return;
+ TW=LAY.TW;TH=LAY.TH;
  const[W,H]=worldSize();
  if(gc.width!==W||gc.height!==H){gc.width=W;gc.height=H;if(g)g.viewport(0,0,W,H)}
- if(fc&&(fc.width!==W||fc.height!==H)){fc.width=W;fc.height=H}
+ if(fc&&(fc.width!==W*2||fc.height!==H*2)){fc.width=W*2;fc.height=H*2}
+  if(ctx2)ctx2.setTransform(2,0,0,2,0,0);
  if(g&&prog&&!ctx2)g.uniform2f(g.getUniformLocation(prog,'res'),W,H);
  // sky / night gradient bands + snow ground glow
  verts=[];
@@ -1699,6 +1786,7 @@ function frame(ts){requestAnimationFrame(frame);
  else if(view==='hq')drawHQ(t);
  else drawMap(MAPS[view],t);
  placeLabels();
+ if(!frame._lp||ts-frame._lp>600){frame._lp=ts;layoutNameplates()}
  // snow particles
  verts=[];
  for(let i=0;i<90;i++){const x=(i*137+t*(18+i%20))%W,y=(i*211+t*(46+i%34))%H;
@@ -1709,17 +1797,28 @@ function frame(ts){requestAnimationFrame(frame);
 }
 
 function drawBackdrop(t){/* no city/moon filler: scene itself is full-bleed */}
+const ZONE_COLS=[[.13,.16,.42],[.30,.12,.42],[.38,.14,.30],[.08,.34,.30],[.10,.30,.16],
+ [.36,.26,.10],[.42,.16,.14],[.10,.24,.44],[.24,.12,.38],[.08,.36,.38]];
+const ZONE_NEON=['#6f8cff','#c77dff','#ff6fa5','#2fd4c4','#57e389','#ffb84d','#ff7a59','#4fc3f7','#b388ff','#2fe6d8'];
+function zoneIdx(name){let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))%997;return h%ZONE_COLS.length}
+function drawFloorText(text,x,y,size,color,alpha,align){
+ if(!ctx2)return;ctx2.save();ctx2.globalAlpha=alpha==null?.92:alpha;
+ ctx2.font='900 '+size+'px -apple-system,"PingFang TC","Microsoft JhengHei",sans-serif';
+ ctx2.textAlign=align||'left';ctx2.textBaseline='alphabetic';
+ ctx2.shadowColor=color;ctx2.shadowBlur=size*.28;ctx2.fillStyle=color;
+ ctx2.fillText(text,x,y);ctx2.restore()}
 function drawMap(map,t){
  // rectangular management-game room: back wall + floor fill whole frame
+ const W=LAY.W,H=LAY.H,OX=LAY.OX,OY=LAY.OY,bot=OY+GH*TH;
  verts=[];
- quad([0,0],[780,0],[780,1500],[0,1500],[.16,.24,.38,1]);
- quad([0,0],[780,0],[780,118],[0,118],[.30,.42,.60,1]);
- quad([0,1462],[780,1462],[780,1500],[0,1500],[.22,.30,.44,1]);
- quad([0,118],[20,118],[20,1462],[0,1462],[.24,.34,.50,1]);
- quad([760,118],[780,118],[780,1462],[760,1462],[.24,.34,.50,1]);
+ quad([0,0],[W,0],[W,H],[0,H],[.16,.24,.38,1]);
+ quad([0,0],[W,0],[W,OY],[0,OY],[.30,.42,.60,1]);
+ quad([0,bot],[W,bot],[W,H],[0,H],[.22,.30,.44,1]);
+ quad([0,OY],[OX,OY],[OX,bot],[0,bot],[.24,.34,.50,1]);
+ quad([W-OX,OY],[W,OY],[W,bot],[W-OX,bot],[.24,.34,.50,1]);
  flush(0);
  // textured floor tiles: plank / carpet / grout detail per material
- map.tiles.forEach(tile=>{const c=MAT[tile.mat]||MAT.wood;
+ map.tiles.forEach(tile=>{const c=tile.room?ZONE_COLS[zoneIdx(tile.room)]:(MAT[tile.mat]||MAT.wood);
    const f=((tile.x+tile.y)%2)?0.95:1.04;
    const a=iso(tile.x,tile.y),b=iso(tile.x+1,tile.y),cc=iso(tile.x+1,tile.y+1),d=iso(tile.x,tile.y+1);
    quad(a,b,cc,d,shadeCol(c,f));
@@ -1736,22 +1835,35 @@ function drawMap(map,t){
  flush(0);
  // back perimeter walls: panelled, warm windows with frames + glow
  verts=[];
- for(let x=0;x<GW;x++){const a=iso(x,0,118),b=iso(x+1,0,118),c=iso(x+1,0,0),d=iso(x,0,0);
+ const wallH=Math.max(40,OY-4);
+ for(let x=0;x<GW;x++){const a=iso(x,0,wallH),b=iso(x+1,0,wallH),c=iso(x+1,0,0),d=iso(x,0,0);
    quad(a,b,c,d,x%2?[.36,.46,.62,1]:[.40,.50,.66,1]);
-   const p1=iso(x,0,34),p2=iso(x+1,0,34);
-   quad(p1,p2,[p2[0],p2[1]+34],[p1[0],p1[1]+34],[.45,.34,.24,1]); // wood wainscot
-   if(x%2===0){const w1=iso(x+.18,0,104),w2=iso(x+.82,0,104),w3=iso(x+.82,0,48),w4=iso(x+.18,0,48);
+   const wz=wallH*.3,p1=iso(x,0,wz),p2=iso(x+1,0,wz);
+   quad(p1,p2,[p2[0],p2[1]+wz],[p1[0],p1[1]+wz],[.45,.34,.24,1]); // wood wainscot
+   if(x%2===0){const w1=iso(x+.18,0,wallH*.9),w2=iso(x+.82,0,wallH*.9),w3=iso(x+.82,0,wallH*.42),w4=iso(x+.18,0,wallH*.42);
      quad(w1,w2,w3,w4,[1,.84,.55,.95]);
-     const m1=iso(x+.5,0,104),m2=iso(x+.5,0,48);
+     const m1=iso(x+.5,0,wallH*.9),m2=iso(x+.5,0,wallH*.42);
      quad([m1[0]-2,m1[1]],[m1[0]+2,m1[1]],[m2[0]+2,m2[1]],[m2[0]-2,m2[1]],[.25,.32,.45,1])}}
  // interior glass walls with top rail, doors are gaps
+ const glassH=Math.min(54,TH*.62);
  map.walls.forEach(k=>{const[x,y,nx,ny]=k.split(',').map(Number);
    let a,b;
-   if(nx===x+1){a=iso(nx,y,54);b=iso(nx,y+1,54)}
-   else{a=iso(x,ny,54);b=iso(x+1,ny,54)}
-   quad(a,b,[b[0],b[1]+54],[a[0],a[1]+54],[.62,.76,.90,.34]);
+   if(nx===x+1){a=iso(nx,y,glassH);b=iso(nx,y+1,glassH)}
+   else{a=iso(x,ny,glassH);b=iso(x+1,ny,glassH)}
+   quad(a,b,[b[0],b[1]+glassH],[a[0],a[1]+glassH],[.62,.76,.90,.34]);
    quad([a[0],a[1]-3],[b[0],b[1]-3],[b[0],b[1]+2],[a[0],a[1]+2],[.85,.70,.42,.9])});
  flush(0);
+ // GrokBot-style department zones: neon border + big floor name
+ map.rooms.forEach(r=>{
+  const zi=zoneIdx(r[0]),neon=ZONE_NEON[zi];
+  const a=iso(r[1],r[2]),b=iso(r[1]+r[3],r[2]+r[4]);
+  const lw=Math.max(2.5,Math.min(5,TW*.09));
+  if(ctx2){ctx2.save();ctx2.strokeStyle=neon;ctx2.lineWidth=lw;
+   ctx2.shadowColor=neon;ctx2.shadowBlur=14;
+   ctx2.strokeRect(a[0]+lw/2,a[1]+lw/2,b[0]-a[0]-lw,b[1]-a[1]-lw);ctx2.restore()}
+  const size=Math.max(19,Math.min(44,(b[0]-a[0])/(r[0].length*.95),TH*.62));
+  drawFloorText(r[0],a[0]+12,b[1]-12,size,neon,.95);
+ });
  // furniture, decor and people y-sorted by foot position (x+y):
  // whoever stands in front (larger foot sum) is drawn last, never covered.
  const items=[];
@@ -1763,24 +1875,24 @@ function drawMap(map,t){
  ents.forEach(e=>items.push({k:'e',d:e.y+1.02,e}));
  items.sort((a,b)=>a.d-b.d);
  items.forEach(it=>{if(it.k==='f')drawFurn(it.f,t);
-   else if(it.k==='d'){const p=iso(it.x,it.y,0);drawSprite('plant',p[0],p[1]+6,64)}
-   else if(it.k==='l'){const p=iso(it.x,it.y,0);drawSprite('lamp',p[0],p[1]+6,44)}
+   else if(it.k==='d'){const p=iso(it.x,it.y,0);drawSprite('plant',p[0],p[1]+6,Math.max(38,Math.min(72,TW*1.15)))}
+   else if(it.k==='l'){const p=iso(it.x,it.y,0);drawSprite('lamp',p[0],p[1]+6,Math.max(28,Math.min(52,TW*.8)))}
    else drawPerson(it.e,t)});
  // warm lamp glows per room
  verts=[];
  map.rooms.forEach((r,i)=>{const p=iso(r[1]+r[3]/2,r[2]+r[4]/2,40);
-   quad([p[0]-86,p[1]-30],[p[0]+86,p[1]-30],[p[0]+86,p[1]+30],[p[0]-86,p[1]+30],
+   quad([p[0]-TW*2.2,p[1]-TH*.3],[p[0]+TW*2.2,p[1]-TH*.3],[p[0]+TW*2.2,p[1]+TH*.3],[p[0]-TW*2.2,p[1]+TH*.3],
      [1,.78,.42,.08+.02*Math.sin(t*2+i)])});
  flush(0);
 }
 function drawPerson(e,t){
  const p=iso(e.x+.5,e.y+.5,0);
- const h=e.lead?142:126,w=h*.52;
+ const h=personH(e),w=h*.52;
  const bob=e.walking?Math.abs(Math.sin(t*11+e.bob))*6:Math.sin(t*1.8+e.bob)*1.4;
  const squash=e.sitting?.86:1;
  verts=[];
- quad([p[0]-26,p[1]-7],[p[0]+26,p[1]-7],[p[0]+26,p[1]+7],[p[0]-26,p[1]+7],[0,0,0,.35]);
- if(selectedId===e.id)quad([p[0]-34,p[1]-9],[p[0]+34,p[1]-9],[p[0]+34,p[1]+9],[p[0]-34,p[1]+9],[.97,.72,.2,.55]);
+ quad([p[0]-w*.42,p[1]-6],[p[0]+w*.42,p[1]-6],[p[0]+w*.42,p[1]+6],[p[0]-w*.42,p[1]+6],[0,0,0,.35]);
+ if(selectedId===e.id)quad([p[0]-w*.55,p[1]-8],[p[0]+w*.55,p[1]-8],[p[0]+w*.55,p[1]+8],[p[0]-w*.55,p[1]+8],[.97,.72,.2,.55]);
  flush(0);
  const src=A[e.sprite];if(!src)return;const tx=tex(src);if(!tx.ready)return;
  const x0=p[0]-w/2,y0=p[1]-h*squash-bob,y1=p[1]-bob*.3;
@@ -1790,29 +1902,49 @@ function drawPerson(e,t){
  flush(1,tx);
 }
 function drawHQ(t){
- // rectangular dollhouse cutaway fills the whole frame (sprite cropped, no void)
+ // Whole building as stacked department-zone floors (GrokBot style):
+ // every floor is a full-width band split into neon department zones.
+ const L=hqLayout(),W=L.W,H=L.H;
+ verts=[];quad([0,0],[W,0],[W,H],[0,H],[.03,.06,.14,1]);flush(0);
  verts=[];
- quad([0,0],[780,0],[780,1500],[0,1500],[.13,.22,.40,1]);
+ for(let i=0;i<60;i++){const x=(i*173)%W,y=(i*97)%Math.max(40,H*.06),r=i%5?2:3;
+  quad([x,y],[x+r,y],[x+r,y+r],[x,y+r],[1,1,1,.5])}
  flush(0);
- const ok=drawSprite('hqcut',390,1500,1020);
- if(!ok){verts=[];quad([0,0],[780,0],[780,1500],[0,1500],[.3,.45,.65,.9]);flush(0)}
- const floors=['6F','5F','4F','3F','2F','1F'];
- const band={'6F':.285,'5F':.405,'4F':.525,'3F':.645,'2F':.775,'1F':.905};
- const top=1500-1020*(SPR.hqcut?SPR.hqcut[1]/SPR.hqcut[0]:1.47);
- ents.slice().sort((a,b)=>(floors.indexOf(a.floor||'1F')-floors.indexOf(b.floor||'1F'))).forEach(e=>{
-   const fy=top+(1500-top)*(band[e.floor||'1F']||.9);
-   const px=150+((e.x*37+e.y*53)%480),py=fy;
-   const h=e.lead?76:64,w=h*.52,bob=Math.sin(t*2+e.bob)*1.5;
-   verts=[];quad([px-16,py-5],[px+16,py-5],[px+16,py+5],[px-16,py+5],[0,0,0,.35]);flush(0);
-   const src=A[e.sprite];if(!src)return;const tx=tex(src);if(!tx.ready)return;
-   verts=[px-w/2,py-h-bob,0,0,1,1,1,1, px+w/2,py-h-bob,1,0,1,1,1,1, px+w/2,py,1,1,1,1,1,1,
-          px-w/2,py-h-bob,0,0,1,1,1,1, px+w/2,py,1,1,1,1,1,1, px-w/2,py,0,1,1,1,1,1];
-   flush(1,tx)});
+ drawFloorText('SnowRealm 總部',L.left,H*.052,Math.max(22,Math.min(40,W*.032)),'#ffd97a',.98);
+ HQ_FLOORS.forEach(f=>{
+  const[by0,by1]=L.band(f),zs=HQ_ZONES[f];
+  verts=[];quad([L.left-8,by1-6],[L.right,by1-6],[L.right,by1],[L.left-8,by1],[.75,.82,.94,.9]);flush(0);
+  zs.forEach(z=>{
+   const[zx0,zx1]=L.zone(f,z),zi=zoneIdx(z),c=ZONE_COLS[zi],neon=ZONE_NEON[zi];
+   verts=[];quad([zx0+3,by0+5],[zx1-3,by0+5],[zx1-3,by1-8],[zx0+3,by1-8],[c[0],c[1],c[2],.96]);flush(0);
+   if(ctx2){ctx2.save();ctx2.strokeStyle=neon;ctx2.lineWidth=3;
+    ctx2.shadowColor=neon;ctx2.shadowBlur=12;
+    ctx2.strokeRect(zx0+4,by0+6,zx1-zx0-8,by1-by0-15);ctx2.restore()}
+   verts=[];
+   const desks=Math.max(2,Math.floor((zx1-zx0)/90));
+   for(let i=0;i<desks;i++){const dx=zx0+(zx1-zx0)*(i+.5)/desks,dy=by1-Math.max(18,L.bh*.18);
+    quad([dx-26,dy-16],[dx+26,dy-16],[dx+26,dy],[dx-26,dy],[.05,.09,.18,.85]);
+    quad([dx-26,dy-16],[dx+26,dy-16],[dx+26,dy-12],[dx-26,dy-12],[.35,.5,.75,.9])}
+   flush(0);
+   const size=Math.max(15,Math.min(34,(zx1-zx0)/(z.length*.95),L.bh*.3));
+   drawFloorText(z,zx0+10,by0+size+12,size,neon,.96);
+  });
+  drawFloorText(f,10,by1-14,Math.max(18,Math.min(30,L.bh*.3)),'#ffffff',.95);
+ });
+ ents.slice().sort((a,b)=>HQ_FLOORS.indexOf(a.floor||'1F')-HQ_FLOORS.indexOf(b.floor||'1F')).forEach(e=>{
+  const[px,py]=hqPos(e),h=hqPersonH(e),w=h*.52,bob=Math.sin(t*2+e.bob)*1.5;
+  verts=[];quad([px-w*.42,py-4],[px+w*.42,py-4],[px+w*.42,py+4],[px-w*.42,py+4],[0,0,0,.35]);
+  quad([px-w*.5,py+2],[px+w*.5,py+2],[px+w*.5,py+5],[px-w*.5,py+5],[.97,.72,.2,.5]);flush(0);
+  const src=A[e.sprite];if(!src)return;const tx=tex(src);if(!tx.ready)return;
+  verts=[px-w/2,py-h-bob,0,0,1,1,1,1, px+w/2,py-h-bob,1,0,1,1,1,1, px+w/2,py,1,1,1,1,1,1,
+         px-w/2,py-h-bob,0,0,1,1,1,1, px+w/2,py,1,1,1,1,1,1, px-w/2,py,0,1,1,1,1,1];
+  flush(1,tx)});
 }
 function drawPark(t){
  // rectangular park ground fills frame: snow lawn, roads, buildings, paths
+ const W=LAY.W,H=LAY.H,OX=LAY.OX,OY=LAY.OY,bot=OY+GH*TH;
  verts=[];
- quad([0,0],[780,0],[780,1500],[0,1500],[.76,.82,.92,1]);
+ quad([0,0],[W,0],[W,H],[0,H],[.76,.82,.92,1]);
  flush(0);
  verts=[];
  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
@@ -1820,23 +1952,24 @@ function drawPark(t){
    const c=path?MAT.path:((x*3+y*7)%9===0?MAT.grass:MAT.snow);
    const a=iso(x,y),b=iso(x+1,y),cc=iso(x+1,y+1),d=iso(x,y+1);
    quad(a,b,cc,d,shadeCol(c,path?((x+y)%2?.94:1.05):((x+y)%2?.985:1.015)));
-   if(path)quad([a[0]+4,a[1]+50],[b[0]-4,a[1]+50],[b[0]-4,a[1]+58],[a[0]+4,a[1]+58],shadeCol(c,.82))}
+   if(path)quad([a[0]+4,a[1]+TH*.45],[b[0]-4,a[1]+TH*.45],[b[0]-4,a[1]+TH*.45+8],[a[0]+4,a[1]+TH*.45+8],shadeCol(c,.82))}
  // extend ground to frame edges (top plaza + bottom road)
- quad([0,0],[780,0],[780,118],[0,118],[.80,.86,.94,1]);
- quad([0,1462],[780,1462],[780,1500],[0,1500],[.58,.55,.50,1]);
- quad([0,118],[20,118],[20,1462],[0,1462],[.80,.86,.94,1]);
- quad([760,118],[780,118],[780,1462],[760,1462],[.80,.86,.94,1]);
+ quad([0,0],[W,0],[W,OY],[0,OY],[.80,.86,.94,1]);
+ quad([0,bot],[W,bot],[W,H],[0,H],[.58,.55,.50,1]);
+ quad([0,OY],[OX,OY],[OX,bot],[0,bot],[.80,.86,.94,1]);
+ quad([W-OX,OY],[W,OY],[W,bot],[W-OX,bot],[.80,.86,.94,1]);
  flush(0);
+ const bs=Math.max(.8,Math.min(1.6,TW/37,TH/58)); // building scale capped so roofs stay in frame
  const items=[
-  {s:'bldlab',x:4.6,y:2.4,w:230},{s:'bldbuild',x:15.4,y:2.4,w:230},
-  {s:'bldhq',x:10,y:4.6,w:300},{s:'bldmarket',x:4.6,y:8.2,w:250},
-  {s:'blddorm',x:15.4,y:8.2,w:255},{s:'bldacademy',x:10,y:10.6,w:230}];
+  {s:'bldlab',x:4.6,y:2.4,w:230*bs},{s:'bldbuild',x:15.4,y:2.4,w:230*bs},
+  {s:'bldhq',x:10,y:4.6,w:300*bs},{s:'bldmarket',x:4.6,y:8.2,w:250*bs},
+  {s:'blddorm',x:15.4,y:8.2,w:255*bs},{s:'bldacademy',x:10,y:10.6,w:230*bs}];
  const props=[
-  {s:'pond',x:3.4,y:10.8,w:180},{s:'pines',x:16.6,y:10.8,w:180},
-  {s:'lamp',x:8.6,y:6.4,w:46},{s:'lamp',x:11.4,y:6.4,w:46},
-  {s:'lamp',x:10,y:8.8,w:46},{s:'bench',x:8.2,y:7.4,w:84},
-  {s:'bench',x:12,y:5.2,w:84},{s:'pine',x:1.2,y:5.6,w:84},
-  {s:'pine',x:18.8,y:5.8,w:84},{s:'cafetable',x:12.6,y:7.6,w:88}];
+  {s:'pond',x:3.4,y:10.8,w:180*bs},{s:'pines',x:16.6,y:10.8,w:180*bs},
+  {s:'lamp',x:8.6,y:6.4,w:46*bs},{s:'lamp',x:11.4,y:6.4,w:46*bs},
+  {s:'lamp',x:10,y:8.8,w:46*bs},{s:'bench',x:8.2,y:7.4,w:84*bs},
+  {s:'bench',x:12,y:5.2,w:84*bs},{s:'pine',x:1.2,y:5.6,w:84*bs},
+  {s:'pine',x:18.8,y:5.8,w:84*bs},{s:'cafetable',x:12.6,y:7.6,w:88*bs}];
  const all=items.concat(props).map(o=>({o,d:o.y}))
    .concat(ents.map(e=>({e,d:e.y+1.2})));
  all.sort((a,b)=>a.d-b.d);
