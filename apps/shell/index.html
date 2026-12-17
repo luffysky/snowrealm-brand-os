@@ -140,6 +140,29 @@ const EMP=[
 ['bai','小白','SEO/GEO 專員','SEO/GEO 室','4F',760,604,'#e8eef7','AI 可見度稽核、robots／llms.txt。','AI 看不到的頁面等於不存在。'],
 ['suan','阿算','CRM＋數據分析師','數據分析室','4F',450,604,'#f5b921','數據月報只給一個下一步。','月報只給一個下一步。'],
 ['gu','顧姐','創意總監／品管','品管室','5F',420,462,'#ff5964','紅筆巡邏，退件給具體修改。','這裡退回，改完再來。']];
+
+// ===== Shift system: 10 posts x 3 shifts = 30 staff + chairman/CEO =====
+const SHIFTS=[['早班','08-16'],['中班','16-24'],['夜班','00-08']];
+const SHIFT_STAFF={
+ heng:[['恆哥','沉穩，先問目的再派工'],['阿衡','俐落，交接表做得最清楚'],['夜巡','安靜，夜裡把明天排好']],
+ kui:[['葵葵','陽光，茶水間情報站'],['小葵子','細心，客戶備註記滿滿'],['晚安','溫柔，夜間詢問秒回']],
+ mo:[['阿默','證據控，來源日期缺一不可'],['查查','好奇，競品更新第一個知道'],['默夜','專注，深夜爬資料最快']],
+ gao:[['高老師','白板教學，定位講到懂'],['高參','犀利，一句話切中要害'],['夜策','沉思，天台想定位']],
+ qing:[['青青','文案潔癖，討厭廣告腔'],['小青','靈感快，標題一串'],['青燈','夜寫，長文天亮交']],
+ tang:[['糖糖','梗王，趨勢雷達'],['跳跳','活潑，短影音節奏感強'],['夜貓糖','夜間社群守夜人']],
+ leo:[['Leo','數字先行，先看 CPA'],['雷哥','果斷，預算調整快'],['夜雷','盯夜間廣告數據']],
+ bai:[['小白','夜貓子，AI 看不到等於不存在'],['白白','細心，robots 檢查員'],['夜白','凌晨巡爬蟲']],
+ suan:[['阿算','月報只給一個下一步'],['算盤子','精打細算，團購分帳'],['夜算','夜裡對帳最準']],
+ gu:[['顧姐','紅筆巡邏，退件給具體修改'],['顧二刀','嚴格但護短'],['夜顧','夜班品管，標準不降']]};
+function taipeiHour(){return new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Taipei'})).getHours()}
+function shiftIdx(){const h=taipeiHour();return h>=8&&h<16?0:h>=16?1:2}
+function onDutyName(postId){const st=SHIFT_STAFF[postId];return st?st[shiftIdx()][0]:null}
+function postOfName(name){for(const id in SHIFT_STAFF)if(SHIFT_STAFF[id].some(x=>x[0]===name))return id;return null}
+function effectiveWho(t){const id=postOfName(t.who);return id?onDutyName(id):t.who}
+let lastShift=shiftIdx();
+setInterval(()=>{const cur=shiftIdx();if(cur!==lastShift){lastShift=cur;
+ if(view==='hq')say2('交接班：'+SHIFTS[cur][0]+'（'+SHIFTS[cur][1]+'）到班，上一班已下班離場回家休息。');
+ render()}},60000);
 const FLOORS={'RF':{x:[470,700],y:340},'3F':{x:[355,715],y:505},'2F':{x:[375,675],y:720},'1F':{x:[360,700],y:910}};
 const ELEVATOR_X=600;
 // L2 furniture spots per employee: [x%, y%(feet), depthScale] — desk/sofa/whiteboard/kitchen, staggered depth
@@ -185,7 +208,7 @@ const empEls={};
 function empEl(e,big){
  const d=document.createElement('div');d.className='emp'+(big?' big':'');d.dataset.id=e[0];
  d.style.left=e[5]+'px';d.style.top=e[6]+'px';
- d.innerHTML='<div class="bubble"></div><div class="shadow"></div><img src="'+A[e[0]]+'" alt=""><span class="nm" style="border-color:'+e[7]+'"><span style="color:'+e[7]+'">●</span> '+esc(e[1])+(big?'・'+esc(statusOf(e)):'')+'</span>';
+ d.innerHTML='<div class="bubble"></div><div class="shadow"></div><img src="'+A[e[0]]+'" alt=""><span class="nm" style="border-color:'+e[7]+'"><span style="color:'+e[7]+'">●</span> '+esc(onDutyName(e[0])||e[1])+(big?'・'+esc(statusOf(e)):'')+'</span>';
  d.classList.add({working:'act-work',review:'act-chat',idle:'act-phone'}[stateOf(e)]||'act-idle');
  d.onclick=ev=>{ev.stopPropagation();showPerson(e)};
  return d}
@@ -441,14 +464,14 @@ loadState();
 function head(){const working=tasks.filter(t=>t.s==='進行中').length,
  wait=tasks.filter(t=>t.s==='待批准').length;
  return '<div class="kicker">造界所 × SnowRealm・Brand OS</div><h1>AI 品牌公司<em>運作中</em></h1>'+
-  '<div class="sub">'+working+' 位工作中・'+wait+' 件等董事長批准・共 '+tasks.length+' 個任務</div>'+
+  '<div class="sub">當班 '+SHIFTS[shiftIdx()][0]+'（'+SHIFTS[shiftIdx()][1]+'）10 人・'+working+' 位工作中・'+wait+' 件等董事長批准・共 '+tasks.length+' 個任務</div>'+
  '<div class="sub">模式：'+(connState==='connected'?('connected（Neon）・最後更新 '+(lastSync?lastSync.toLocaleTimeString('zh-TW'):'—')):'demo（本機示範資料，動畫不代表真執行） <button class="btn ghost" onclick="loadState()">重試連線</button>')+'</div>'+
  '<div class="note">展示與操作外殼：未直連廣告／CRM 後台、不保證成效。範例用造界所自己跑一輪，不捏造客戶或營收。報價、對外發布與預算一律等董事長批准。雪幣為虛擬貨幣，不可兌換真實金錢。</div>'}
 function menuCard(icon,title,sub,page){return '<div class="menu-card" onclick="page(\''+page+'\')">'+
  '<div class="ic">'+icon+'</div><div><b>'+title+'</b><span>'+sub+'</span></div></div>'}
 function empOf(name){return EMP.find(e=>e[1]===name)||EMP[3]}
 function taskCard(t,i){const e=empOf(t.who);
- return '<div class="card"><div class="row"><img src="'+A[e[0]]+'"><div class="meta">任務#'+esc(t.id??'—')+'・'+esc(t.who)+
+ return '<div class="card"><div class="row"><img src="'+A[e[0]]+'"><div class="meta">任務#'+esc(t.id??'—')+'・'+esc(effectiveWho(t))+(effectiveWho(t)!==t.who?'（原派 '+esc(t.who)+' 休息轉交當班）':'')+
  '（'+esc(e[2])+'）・目的：'+esc(t.purpose)+'・<span style="color:#2fd4c4;font-weight:800">'+esc(t.s)+'</span></div></div>'+
   '<p><b>'+esc(t.t)+'</b></p><p class="meta">交付：'+esc(t.deliver)+'・狀態機：'+esc(STATE_LABEL[taskState(t)])+'（'+taskState(t)+'）</p>'+
  (t.image?'<img class="genimg" src="'+t.image+'" alt="AI 生成圖">':'')+
@@ -467,7 +490,7 @@ home:()=>head()+
  menuCard(ICON.brain,'brand-profile・月報','共用品牌檔案','profile')+
  menuCard(ICON.scroll,'公司規章','組織、獎懲、摸魚條款','rules')+
  menuCard(ICON.snow,'雪幣薪資','虛擬薪資與排行','coins')+
- menuCard(ICON.users,'員工名冊','12 位成員','roster')+
+ menuCard(ICON.users,'員工名冊・班表','32 人三班輪班，當班名單','roster')+
  '<div class="card"><b>世界系統</b><p class="meta">天氣</p><div class="seg">'+
  ['雪','雨','風','霧','晴'].map(w=>'<button class="'+(weatherMode===w?'on':'')+'" onclick="setWeather(\''+w+'\');page(\'home\')">'+w+'</button>').join('')+
  '</div><p class="meta">量子模式（疊加態／糾纏／薛丁格的貓）</p><div class="seg">'+
@@ -513,15 +536,16 @@ rules:()=>head()+'<h2>公司規章制度</h2><p class="sub">SnowRealm 園區全�
  '<div class="card"><b>工作守則</b><p>目的優先、證據優先、批准閘門、本機資料、不保證成效。摸魚條款：當日工作完成，茶水間／天台放風不罰，閒聊想出被採用的點子有獎。</p></div>',
 coins:()=>head()+'<h2>雪幣薪資（SnowCoin）</h2>'+
  '<div class="note" style="border-color:#f7b733">雪幣是公司內部虛擬貨幣，<b>不可兌換真實金錢、不可轉讓、不可提現</b>，只用於員工激勵、排行與園區消費。董事長與執行長不領薪，領「決策點」象徵榮譽。</div>'+
- '<p class="sub" style="margin-top:14px">月薪依職級：專員 8,000／資深 12,000／主管 16,000／總指揮與品管 20,000。任務交付 +200、品管一次通過 +300、成交助攻 +500、退回修改 −200，自動入帳。每月發薪日公布薪資條與排行，季末餘額清零一半，鼓勵消費不囤積。</p>'+
+ '<p class="sub" style="margin-top:14px">月薪依職級：專員 8,000／資深 12,000／主管 16,000／總指揮與品管 20,000；班別加給：早班 x1.0／中班 x1.1／夜班 x1.3（夜班加給三成）。任務交付 +200、品管一次通過 +300、成交助攻 +500、退回修改 −200，自動入帳。每月發薪日公布薪資條與排行，季末餘額清零一半，鼓勵消費不囤積。</p>'+
  '<div class="stage">發薪排行（餘額）</div>'+
  Object.entries(coins).sort((a,b)=>b[1]-a[1]).map(([n,c],i)=>{const e=empOf(n);
   return '<div class="card rank"><span class="no">'+(i+1)+'</span><img src="'+A[e[0]]+
   '" style="height:64px"><div><b>'+esc(n)+'</b> <span class="meta">'+esc(e[2])+'</span>'+
   '<div class="meta">月薪 '+c.toLocaleString()+' 雪幣</div></div><span class="bal">'+c.toLocaleString()+'</span></div>'}).join(''),
-roster:()=>head()+'<h2>員工名冊</h2>'+EMP.map(e=>'<div class="card"><div class="row"><img src="'+A[e[0]]+
- '"><div><b>'+esc(e[1])+'</b> <span class="meta">'+esc(e[2])+'・'+esc(e[3])+'・'+esc(e[4])+'</span>'+
- '<p class="meta">'+esc(e[8])+'</p></div></div></div>').join('')};
+roster:()=>head()+'<h2>員工名冊（32 人・三班輪班）</h2><p class="sub">每崗位 3 人輪班：早班 08-16／中班 16-24／夜班 00-08（台北時間）。目前當班：<b>'+SHIFTS[shiftIdx()][0]+'</b>。休息員工已離場回家，不碰不花不呼叫任何 AI；任務自動轉交同崗位當班者。</p>'+
+ EMP.slice(0,2).map(e=>'<div class="card"><div class="row"><img src="'+A[e[0]]+'"><div><b>'+esc(e[1])+'</b> <span class="meta">'+esc(e[2])+'・彈性工時</span><p class="meta">'+esc(e[8])+'</p></div></div></div>').join('')+
+ EMP.slice(2).map(e=>'<div class="stage">'+esc(e[2])+'・'+esc(e[3])+'・'+esc(e[4])+'</div>'+
+  SHIFT_STAFF[e[0]].map(([n,desc],i)=>'<div class="card"><div class="row"><img src="'+A[e[0]]+'"><div><b>'+esc(n)+'</b> <span class="meta">'+SHIFTS[i][0]+' '+SHIFTS[i][1]+(i===shiftIdx()?'・<b style="color:#2fd4c4">當班中</b>':'・休息離場')+'</span><p class="meta">'+esc(desc)+'</p></div></div></div>').join('')).join('')};
 let purpose='成交';
 window.setPurpose=p=>{purpose=p;pExp.className=p==='曝光'?'on':'';pDeal.className=p==='成交'?'on':''};
 window.page=p=>{drawer.innerHTML='<button class="round" style="float:right" onclick="drawer.classList.remove(\'open\')">'+
