@@ -66,6 +66,9 @@ input,select{width:100%;background:#0f1e35;color:#fff;border:1px solid #2c4a73;b
 .screen .bar2 i{width:10px;height:10px;border-radius:50%;background:#35527a}
 .screen p{margin:0;font-size:13px;line-height:1.65;opacity:.92;white-space:pre-line}
 .screen .tag{color:#8fd0ff;font-size:11px;letter-spacing:1px}
+
+.crumb{white-space:nowrap}.crumb .pill{white-space:nowrap}
+.park-b{transform:scale(.78);opacity:.94}
 </style></head><body>
 <div id="stage"><div id="world"><img class="bg" id="bg"></div></div>
 <div class="top"><button class="round" id="menuBtn"><svg class="lucide lucide-menu" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M4 5h16" /> <path d="M4 12h16" /> <path d="M4 19h16" /> </svg></button>
@@ -111,6 +114,31 @@ document.querySelectorAll('.emp').forEach((el,i)=>{
 // L4 person detail with simulated screen
 document.querySelectorAll('.emp').forEach((el,i)=>{const e=D.emp[i]; el.onclick=ev=>{ev.stopPropagation();detail.style.display='block'; detail.innerHTML='<b>'+e[1]+'</b><span>'+e[2]+'・'+e[3]+'・'+e[4]+'・L4 個人</span><p>'+e[8]+'</p>'+ '<div class="screen"><div class="bar2"><i></i><i></i><i></i></div>'+ '<div class="tag">模擬畫面（本機組裝，非即時後台）</div><p>'+screens[e[0]]+'</p></div>';};});
 
+
+
+// pinch zoom + drag pan (L0-L4 free zoom)
+(()=>{let scale=1,tx=0,ty=0;const pts=new Map();let pinch0=0,scale0=1,moved=false;
+ const apply=()=>{world.style.transition='none';
+  world.style.transform='translate('+tx+'px,'+ty+'px) scale('+scale+')';};
+ const scene=document.getElementById('scene')||world.parentElement;
+ scene.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);moved=false;
+  if(pts.size===2){const[a,b]=[...pts.values()];
+   pinch0=Math.hypot(a[0]-b[0],a[1]-b[1]);scale0=scale;}});
+ scene.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;
+  const prev=pts.get(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===1){const dx=e.clientX-prev[0],dy=e.clientY-prev[1];
+   if(Math.abs(dx)+Math.abs(dy)>2)moved=true;
+   tx+=dx;ty+=dy;apply();}
+  else if(pts.size===2){const[a,b]=[...pts.values()];
+   const d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+   scale=Math.min(3.2,Math.max(.55,scale0*d/pinch0));moved=true;apply();
+   const c=document.getElementById('crumbC');
+   c.textContent=scale<.8?'L0・約200m':scale<1.4?'L1・約30m':scale<2.2?'L2・約15m':scale<2.8?'L3・約8m':'L4・約3m';}});
+ const end=e=>{pts.delete(e.pointerId);
+  if(pts.size===0){world.style.transition='transform .8s cubic-bezier(.22,1,.36,1)';
+   if(scale<.75){scale=.62;tx=ty=0;}apply();}};
+ scene.addEventListener('pointerup',end);scene.addEventListener('pointercancel',end);
+ window.__resetZoom=()=>{scale=1;tx=ty=0;apply();};})();
 
 // Neon backend sync (falls back to localStorage when DB not connected)
 const apiPost=body=>fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},
