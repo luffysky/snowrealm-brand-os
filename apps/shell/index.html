@@ -851,7 +851,11 @@ const FURNITURE={
  FURNITURE[f]=[['chair','座位',380,900],['monitor','辦公桌',560,860],['chair','沙發座',720,1080],
   ['door','房門',500,1400],['coffee','茶水台',220,1060],['tv','會議螢幕',800,760]]});
 function addSpace(){
-  // walkway corridor entity
+  if(view==='park'||view==='hq'){
+   // isometric building massing side faces (2.5D, not full 3D)
+   glQuadSkew(760,view==='park'?420:180,90,view==='park'?620:820,0,[.08,.24,.45,.28]);
+   glQuadSkew(150,view==='park'?1040:1000,700,60,90,[.12,.34,.58,.30]);}
+ // walkway corridor entity
   const wy=view==='hq'?900:view==='market'?1220:1320;
   const w=document.createElement('div');w.className='walkway';
   w.style.left='90px';w.style.top=wy+'px';w.style.width='820px';
@@ -952,6 +956,13 @@ function glQuad(x,y,w,h,tex,tint,mode,flip){
  gl.uniform1f(gl.getUniformLocation(glProg,'mode'),mode);
  if(tex)gl.bindTexture(gl.TEXTURE_2D,tex);
  gl.drawArrays(gl.TRIANGLES,0,6)}
+function glQuadSkew(x,y,w,h,skew,tint){
+ const verts=new Float32Array([x+skew,y,0,0,x+w+skew,y,1,0,x,y+h,0,1,x,y+h,0,1,x+w+skew,y,1,0,x+w,y+h,1,1]);
+ gl.bindBuffer(gl.ARRAY_BUFFER,glBuf);
+ gl.bufferData(gl.ARRAY_BUFFER,verts,gl.DYNAMIC_DRAW);
+ gl.uniform4fv(gl.getUniformLocation(glProg,'tint'),tint);
+ gl.uniform1f(gl.getUniformLocation(glProg,'mode'),0);
+ gl.drawArrays(gl.TRIANGLES,0,6)}
 let glLast=0;
 function glFrame(ts){requestAnimationFrame(glFrame);
  if(!gl||document.hidden||animMode==='paused')return;
@@ -967,6 +978,10 @@ function glFrame(ts){requestAnimationFrame(glFrame);
  const bgT=glTexture(bg.src);if(bgT.ready)glQuad(0,0,W,H,bgT.tex,[1,1,1,.5],1,false);
  // room zones as colored quads with warm glow
  (ROOMS[view]||[]).forEach(([name,x,y],i)=>{
+   // 2.5D isometric floor plate: top face + extruded side faces
+   glQuadSkew(x-150,y+150,300,34,52,[.10,.28,.48,.55]);
+   glQuadSkew(x+98,y+62,52,122,0,[.07,.20,.38,.45]);
+   glQuadSkew(x-150,y+34,300,122,52,[.16,.42,.62,.20]);
    glQuad(x-140,y+10,280,190,null,[.18,.85,.77,.10],0,false);
    glQuad(x-70,y+30,140,110,null,[1,.72,.25,.10+.03*Math.sin(t*2+i)],2,false)});
  // walkway
