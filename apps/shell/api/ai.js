@@ -1,9 +1,11 @@
 import { neon } from '@neondatabase/serverless';
 import { timingSafeEqual } from 'node:crypto';
 
-// Free-tier AI fallback chain: Gemini -> Groq -> OpenRouter.
-// Keys live ONLY in Vercel env vars (GEMINI_API_KEY / GROQ_API_KEY /
-// OPENROUTER_API_KEY); never in repo or frontend. Unset key = provider skipped.
+// Free-tier AI fallback chain (Chinese tasks first):
+// Zhipu GLM -> Gemini -> Groq -> SiliconFlow -> ModelScope -> OpenRouter.
+// Keys live ONLY in Vercel env vars; never in repo or frontend.
+// Unset key = provider skipped. Mainland platforms need real-name
+// verification; their keys are set later by the account holder.
 const TIMEOUT_MS = 20000;
 const ROLES = {
   '董事長': '公司最終決策者，批准報價、對外發布、預算與合約',
@@ -40,9 +42,22 @@ function isAdmin(req) {
 }
 function providers() {
   return [
+    // Zhipu GLM Flash models are officially listed free (open.bigmodel.cn).
+    { name: '智譜GLM', key: process.env.ZHIPU_API_KEY, model: process.env.ZHIPU_MODEL || 'glm-4.7-flash',
+      url: 'https://open.bigmodel.cn/api/paas/v4/chat/completions' },
     { name: 'Gemini', key: process.env.GEMINI_API_KEY, model: process.env.GEMINI_MODEL || 'gemini-2.5-flash' },
-    { name: 'Groq', key: process.env.GROQ_API_KEY, model: process.env.GROQ_MODEL || 'openai/gpt-oss-120b' },
-    { name: 'OpenRouter', key: process.env.OPENROUTER_API_KEY, model: process.env.OPENROUTER_MODEL || 'openrouter/free' }
+    { name: 'Groq', key: process.env.GROQ_API_KEY, model: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
+      url: 'https://api.groq.com/openai/v1/chat/completions' },
+    // SiliconFlow: models <=9B are permanently free; pick by the official
+    // free label in the model plaza, override via SILICONFLOW_MODEL.
+    { name: '矽基流動', key: process.env.SILICONFLOW_API_KEY, model: process.env.SILICONFLOW_MODEL || 'Qwen/Qwen3-8B',
+      url: 'https://api.siliconflow.cn/v1/chat/completions' },
+    // ModelScope API-Inference: OpenAI-compatible, needs Alibaba Cloud
+    // real-name binding; model pool changes, override via MODELSCOPE_MODEL.
+    { name: '魔搭', key: process.env.MODELSCOPE_API_KEY, model: process.env.MODELSCOPE_MODEL || 'Qwen/Qwen3-8B',
+      url: 'https://api-inference.modelscope.cn/v1/chat/completions' },
+    { name: 'OpenRouter', key: process.env.OPENROUTER_API_KEY, model: process.env.OPENROUTER_MODEL || 'openrouter/free',
+      url: 'https://openrouter.ai/api/v1/chat/completions' }
   ];
 }
 async function fetchJson(url, opts) {
@@ -72,10 +87,7 @@ async function callProvider(p, prompt) {
           generationConfig: { maxOutputTokens: 2048, temperature: 0.7 } }) });
     return d?.candidates?.[0]?.content?.parts?.map(x => x.text || '').join('').trim();
   }
-  const url = p.name === 'Groq'
-    ? 'https://api.groq.com/openai/v1/chat/completions'
-    : 'https://openrouter.ai/api/v1/chat/completions';
-  const d = await fetchJson(url,
+  const d = await fetchJson(p.url,
     { method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + p.key },
       body: JSON.stringify({ model: p.model, max_tokens: 2048, temperature: 0.7,
@@ -121,7 +133,7 @@ export default async function handler(req, res) {
     const configured = list.filter(p => p.key);
     const missing = list.filter(p => !p.key).map(p => p.name);
     if (!configured.length) {
-      const reason = '三家 AI 均未設定 key（' + missing.join('、') + '），未執行。請在 Vercel 環境變數設定 GEMINI_API_KEY／GROQ_API_KEY／OPENROUTER_API_KEY 後重新部署。';
+      const reason = '六家 AI 均未設定 key（' + missing.join('、') + '），未執行。請在 Vercel 環境變數設定 ZHIPU_API_KEY／GEMINI_API_KEY／GROQ_API_KEY／SILICONFLOW_API_KEY／MODELSCOPE_API_KEY／OPENROUTER_API_KEY（大陸平台需實名）後重新部署。';
       await sql`UPDATE bo_tasks SET status='錯誤',error_reason=${reason} WHERE id=${task.id}`;
       await sql`INSERT INTO bo_events(task_id,task_title,who,type,detail)VALUES(${task.id},${title},${task.who},'錯誤',${reason.slice(0, 500)})`;
       return res.status(503).json({ error: reason, missing, tasks: await qTasks(sql), events: await qEvents(sql) });

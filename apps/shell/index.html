@@ -414,8 +414,8 @@ home:()=>head()+
  '<button class="'+(quantum?'on':'')+'" onclick="toggleQuantum(true)">開啟</button>'+
   '<button class="'+(!quantum?'on':'')+'" onclick="toggleQuantum(false)">關閉</button></div>'+
  '<p class="meta">動畫</p><div class="seg">'+[['normal','正常'],['reduced','降低'],['paused','暫停']].map(([k,l])=>'<button class="'+(animMode===k?'on':'')+'" onclick="setAnim(\''+k+'\')">'+l+'</button>').join('')+'</div>'+
-  '<p class="meta">AI 引擎（Gemini → Groq → OpenRouter 自動備援）</p><p class="meta" id="ai-status">'+aiStatusText()+'</p>'+
-  '<p class="meta">注意：Gemini 免費版內容會被 Google 用於改進產品，客戶機密資料不要用 AI 執行。</p></div>',
+  '<p class="meta">AI 引擎（智譜GLM → Gemini → Groq → 矽基流動 → 魔搭 → OpenRouter 自動備援，中文任務優先智譜）</p><p class="meta" id="ai-status">'+aiStatusText()+'</p>'+
+  '<p class="meta">注意：Gemini 免費版內容會被 Google 用於改進產品，客戶機密資料不要用 AI 執行。大陸平台（智譜／矽基流動／魔搭）需實名認證，key 之後再設，未設定自動跳過。</p></div>',
 scene:()=>{drawer.classList.remove('open');return ''},
 tasks:()=>head()+'<h2>派工</h2><div class="card"><label>任務名稱</label>'+
  '<input id="nt" placeholder="例如：整理本週詢問並跟進報價">'+
