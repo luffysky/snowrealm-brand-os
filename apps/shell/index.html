@@ -196,16 +196,16 @@ const EMP=[
 // ===== Shift system: 10 posts x 3 shifts = 30 staff + chairman/CEO =====
 const SHIFTS=[['早班','08-16'],['中班','16-24'],['夜班','00-08']];
 const SHIFT_STAFF={
- heng:[['恆哥','沉穩，先問目的再派工'],['阿衡','俐落，交接表做得最清楚'],['夜巡','安靜，夜裡把明天排好']],
- kui:[['葵葵','陽光，茶水間情報站'],['小葵子','細心，客戶備註記滿滿'],['晚安','溫柔，夜間詢問秒回']],
- mo:[['阿默','證據控，來源日期缺一不可'],['查查','好奇，競品更新第一個知道'],['默夜','專注，深夜爬資料最快']],
- gao:[['高老師','白板教學，定位講到懂'],['高參','犀利，一句話切中要害'],['夜策','沉思，天台想定位']],
- qing:[['青青','文案潔癖，討厭廣告腔'],['小青','靈感快，標題一串'],['青燈','夜寫，長文天亮交']],
- tang:[['糖糖','梗王，趨勢雷達'],['跳跳','活潑，短影音節奏感強'],['夜貓糖','夜間社群守夜人']],
- leo:[['Leo','數字先行，先看 CPA'],['雷哥','果斷，預算調整快'],['夜雷','盯夜間廣告數據']],
- bai:[['小白','夜貓子，AI 看不到等於不存在'],['白白','細心，robots 檢查員'],['夜白','凌晨巡爬蟲']],
- suan:[['阿算','月報只給一個下一步'],['算盤子','精打細算，團購分帳'],['夜算','夜裡對帳最準']],
- gu:[['顧姐','紅筆巡邏，退件給具體修改'],['顧二刀','嚴格但護短'],['夜顧','夜班品管，標準不降']]};
+ heng:[['恆哥','沉穩，先問目的再派工'],['吳建宏','俐落，交接表做得最清楚'],['鄭凱文','安靜，夜裡把明天排好']],
+ kui:[['葵葵','陽光，茶水間情報站'],['林佳怡','細心，客戶備註記滿滿'],['陳思妤','溫柔，夜間詢問秒回']],
+ mo:[['阿默','證據控，來源日期缺一不可'],['張志豪','好奇，競品更新第一個知道'],['劉冠廷','專注，深夜爬資料最快']],
+ gao:[['高老師','白板教學，定位講到懂'],['王建國','犀利，一句話切中要害'],['李文哲','沉思，天台想定位']],
+ qing:[['青青','文案潔癖，討厭廣告腔'],['黃雅婷','靈感快，標題一串'],['徐子涵','夜寫，長文天亮交']],
+ tang:[['糖糖','梗王，趨勢雷達'],['蔡依庭','活潑，短影音節奏感強'],['楊子萱','夜間社群守夜人']],
+ leo:[['Leo','數字先行，先看 CPA'],['謝承恩','果斷，預算調整快'],['洪偉哲','盯夜間廣告數據']],
+ bai:[['小白','夜貓子，AI 看不到等於不存在'],['許庭瑋','細心，robots 檢查員'],['郭子睿','凌晨巡爬蟲']],
+ suan:[['阿算','月報只給一個下一步'],['曾俊傑','精打細算，團購分帳'],['廖建廷','夜裡對帳最準']],
+ gu:[['顧姐','紅筆巡邏，退件給具體修改'],['宋雅雯','嚴格但護短'],['韓子儀','夜班品管，標準不降']]};
 function taipeiHour(){return new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Taipei'})).getHours()}
 function shiftIdx(){const h=taipeiHour();return h>=8&&h<16?0:h>=16?1:2}
 function onDutyName(postId){const st=SHIFT_STAFF[postId];return st?st[0][0]:null} // original 12 leads keep their names on every shift
@@ -1290,15 +1290,18 @@ stage.appendChild(errBox);
 function showErr(msg){errBox.textContent=msg;errBox.style.display='block'}
 // Canvas 2D fallback: same engine geometry (verts), never a black screen.
 let ctx2=null,fc=null;
-function useFallback(reason){if(ctx2)return;
+function useFallback(reason,quiet){if(ctx2)return;
  fc=document.createElement('canvas');fc.id='game2d';
  fc.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none';
  stage.insertBefore(fc,layer);ctx2=fc.getContext('2d');
- showErr('WebGL 失敗，已切 Canvas 2D 繪製：'+reason)}
+ if(!quiet)showErr('WebGL 失敗，已切 Canvas 2D 繪製：'+reason)}
 let g=null;
-try{g=gc.getContext('webgl',{alpha:false,antialias:true})||
+// Canvas 2D is the default renderer (proven on-device); WebGL only with ?webgl=1.
+const wantGL=/[?&]webgl=1/.test(location.search);
+if(wantGL){try{g=gc.getContext('webgl',{alpha:false,antialias:true})||
        gc.getContext('experimental-webgl',{alpha:false,antialias:true})}catch(e){g=null}
-if(!g)useFallback('無法建立 WebGL context');
+ if(!g)useFallback('無法建立 WebGL context')}
+else useFallback('Canvas 2D 模式',true);
 gc.addEventListener('webglcontextlost',e=>{e.preventDefault();useFallback('WebGL context lost')});
 let prog,buf,texCache=new Map();
 function shader(t,s){const sh=g.createShader(t);g.shaderSource(sh,s);g.compileShader(sh);
@@ -1405,7 +1408,7 @@ function buildEnts(){
    EMP.forEach((e,i)=>{const fl=['6F','6F','6F','1F','3F','3F','2F','2F','4F','4F','4F','5F'][i];
      const en=mkEnt(e[0],onDutyName(e[0])||e[1],e[0],3+(i%5)*3,4+(i%3)*2,true);
      en.floor=fl;en.emp=e;ents.push(en)});
-   onDutyStaff().slice(0,18).forEach((s,i)=>{const en=mkEnt('crowd'+i,s.name,s.sprite,2+(i*3)%16,2+(i*5)%8);
+   onDutyStaff().filter(s=>!POST_LEAD[s.post]).slice(0,18).forEach((s,i)=>{const en=mkEnt('crowd'+i,s.name,s.sprite,2+(i*3)%16,2+(i*5)%8);
      en.floor=s.floor;en.staff=s;ents.push(en)});
    return}
  const map=MAPS[view];
@@ -1415,7 +1418,7 @@ function buildEnts(){
    const[x,y]=freeSpot(map,i+11);const e=mkEnt('mkt'+i,s.name,s.sprite,x,y);e.staff=s;ents.push(e)});return}
  EMP.filter(e=>e[4]===view).forEach((e,i)=>{const[x,y]=freeSpot(map,i*3+2);
    const en=mkEnt(e[0],onDutyName(e[0])||e[1],e[0],x,y,true);en.emp=e;ents.push(en)});
- onDutyStaff().filter(s=>s.floor===view).forEach((s,i)=>{
+ onDutyStaff().filter(s=>s.floor===view&&!POST_LEAD[s.post]).forEach((s,i)=>{
    if(ents.some(e=>e.name===s.name))return;
    const[x,y]=freeSpot(map,i*5+7);const en=mkEnt('crowd'+view+i,s.name,s.sprite,x,y);en.staff=s;ents.push(en)});
 }
