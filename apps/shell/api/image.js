@@ -26,11 +26,16 @@ async function db() {
   const sql = neon(url);
   await sql`CREATE TABLE IF NOT EXISTS bo_tasks (id SERIAL PRIMARY KEY,title TEXT NOT NULL,who TEXT NOT NULL,status TEXT NOT NULL DEFAULT '待辦',created_at TIMESTAMPTZ DEFAULT now())`;
   await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS image TEXT DEFAULT ''`;
+  await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS deliverable TEXT DEFAULT ''`;
+  await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS provider TEXT DEFAULT ''`;
+  await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS model TEXT DEFAULT ''`;
+  await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ`;
+  await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS deliver_ms INT DEFAULT 0`;
   await sql`CREATE TABLE IF NOT EXISTS bo_events (id SERIAL PRIMARY KEY,task_id INT,task_title TEXT,who TEXT,type TEXT NOT NULL,detail TEXT DEFAULT '',created_at TIMESTAMPTZ DEFAULT now())`;
   await sql`CREATE TABLE IF NOT EXISTS bo_kv (key TEXT PRIMARY KEY,value JSONB NOT NULL)`;
   return sql;
 }
-const qTasks = sql => sql`SELECT id,title AS t,who,stage,purpose,deliver,status AS s,need_approval AS need,output,error_reason,image FROM bo_tasks ORDER BY id`;
+const qTasks = sql => sql`SELECT id,title AS t,who,stage,purpose,deliver,status AS s,need_approval AS need,output,error_reason,image,provider,model,delivered_at,deliver_ms,(deliverable<>'') AS has_deliverable,length(deliverable) AS deliverable_chars FROM bo_tasks ORDER BY id`;
 const qEvents = sql => sql`SELECT id,task_id,task_title,who,type,detail,created_at FROM bo_events ORDER BY id DESC LIMIT 60`;
 
 async function generate(prompt) {

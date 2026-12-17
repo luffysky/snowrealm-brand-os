@@ -107,10 +107,15 @@ async function db() {
   await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS output TEXT DEFAULT ''`;
   await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS error_reason TEXT DEFAULT ''`;
  await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS image TEXT DEFAULT ''`;
+  await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS deliverable TEXT DEFAULT ''`;
+  await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS provider TEXT DEFAULT ''`;
+  await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS model TEXT DEFAULT ''`;
+  await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ`;
+  await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS deliver_ms INT DEFAULT 0`;
   await sql`CREATE TABLE IF NOT EXISTS bo_events (id SERIAL PRIMARY KEY,task_id INT,task_title TEXT,who TEXT,type TEXT NOT NULL,detail TEXT DEFAULT '',created_at TIMESTAMPTZ DEFAULT now())`;
   return sql;
 }
-const qTasks = sql => sql`SELECT id,title AS t,who,stage,purpose,deliver,status AS s,need_approval AS need,output,error_reason,image FROM bo_tasks ORDER BY id`;
+const qTasks = sql => sql`SELECT id,title AS t,who,stage,purpose,deliver,status AS s,need_approval AS need,output,error_reason,image,provider,model,delivered_at,deliver_ms,(deliverable<>'') AS has_deliverable,length(deliverable) AS deliverable_chars FROM bo_tasks ORDER BY id`;
 const qEvents = sql => sql`SELECT id,task_id,task_title,who,type,detail,created_at FROM bo_events ORDER BY id DESC LIMIT 60`;
 
 export default async function handler(req, res) {
@@ -156,10 +161,11 @@ export default async function handler(req, res) {
         const output = await callProvider(p, prompt);
         if (!output) throw new Error('回傳內容為空');
         const ms = Date.now() - t0;
-        const summary = output.slice(0, 500);
-        await sql`UPDATE bo_tasks SET status='待批准',need_approval=true,output=${summary},error_reason='' WHERE id=${task.id}`;
+        const full = output.slice(0, 30000);
+        const summary = output.replace(/[#>*`|_-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180);
+        await sql`UPDATE bo_tasks SET status='待批准',need_approval=true,output=${summary},deliverable=${full},provider=${p.name},model=${p.model},delivered_at=now(),deliver_ms=${ms},error_reason='' WHERE id=${task.id}`;
         await sql`INSERT INTO bo_events(task_id,task_title,who,type,detail)VALUES(${task.id},${title},${task.who},'狀態變更',${('AI 執行完成・' + p.name + ' ' + p.model + '・' + ms + 'ms').slice(0, 500)})`;
-        return res.json({ ok: true, provider: p.name, model: p.model, ms, output: summary,
+        return res.json({ ok: true, provider: p.name, model: p.model, ms, output: summary, deliverable_chars: full.length,
           skipped: missing, failures, tasks: await qTasks(sql), events: await qEvents(sql) });
       } catch (e) {
         failures.push(p.name + '：' + String(e.message || e).slice(0, 200));

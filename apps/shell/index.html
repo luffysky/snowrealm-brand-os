@@ -46,6 +46,17 @@ body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-
 #detail{position:absolute;left:12px;right:12px;bottom:86px;z-index:30;background:rgba(9,22,42,.96);border:1px solid #2c4a73;border-radius:20px;padding:16px;display:none;max-height:62vh;overflow:auto}
 #detail h3{margin:0 0 4px}#detail p{margin:6px 0;line-height:1.6;opacity:.92}
 .genimg{width:100%;border-radius:14px;margin:8px 0;display:block}
+.report{background:#0d2142;border:1px solid #2c4a73;border-radius:18px;padding:18px 16px;line-height:1.75;font-size:15px;overflow-wrap:anywhere}
+.report h1{font-size:24px;margin:14px 0 8px}.report h2{font-size:20px;margin:18px 0 8px;color:#ffd97a}.report h3{font-size:17px;margin:14px 0 6px}
+.report p{margin:8px 0}.report ul,.report ol{margin:8px 0;padding-left:22px}.report li{margin:4px 0}
+.report code{background:#081426;border-radius:6px;padding:1px 6px;font-size:13px}
+.report pre{background:#081426;border-radius:12px;padding:12px;overflow-x:auto;white-space:pre-wrap}
+.report blockquote{border-left:4px solid #f7b733;margin:10px 0;padding:4px 12px;opacity:.92}
+.report hr{border:0;border-top:1px solid #2c4a73;margin:16px 0}
+.report a{color:#8fd0ff}.tblwrap{overflow-x:auto;margin:10px 0;border:1px solid #2c4a73;border-radius:12px}
+.report table{border-collapse:collapse;min-width:560px;width:100%;font-size:13.5px}
+.report th{background:#12305c;text-align:left;padding:9px 10px;white-space:nowrap}
+.report td{border-top:1px solid #24436e;padding:9px 10px;vertical-align:top}
 .screen{background:#0b1626;border:1px solid #2c4a73;border-radius:14px;padding:12px;margin-top:10px;white-space:pre-line;line-height:1.65;font-size:13px}
 .screen .tag{color:#8fd0ff;font-size:11px;letter-spacing:1px}
 #drawer{position:fixed;inset:0;z-index:40;background:#0a1830;transform:translateX(-102%);transition:transform .45s cubic-bezier(.22,1,.36,1);overflow-y:auto;padding:calc(env(safe-area-inset-top) + 16px) 16px 40px}
@@ -531,7 +542,7 @@ function showPerson(e){detail.style.display='block';
  '・'+esc(e[2])+'</h3><p>'+esc(e[3])+'・'+esc(e[4])+'・<span class="st">'+esc(STATE_LABEL[st])+'（'+st+'）</span></p></div></div><p>'+esc(e[8])+'</p>'+
  (e[0]==='lin'||e[0]==='xiaoyan'?'<p>決策點：象徵榮譽，不領雪幣薪資。</p>':'')+
  '<div class="screen"><span class="tag">目前任務（'+(connState==='connected'?'Neon connected':'demo 本機資料')+'）</span>\n'+
- esc(t?('任務#'+(t.id??'—')+'：'+t.t+'\n階段：'+t.stage+'・目的：'+t.purpose+'・狀態：'+t.s+'\n交付：'+t.deliver+(t.output?'\n輸出摘要：'+t.output:'')+(t.error_reason?'\n錯誤原因：'+t.error_reason:'')):'目前無任務，閒置中。')+
+ esc(t?('任務#'+(t.id??'—')+'：'+t.t+'\n階段：'+t.stage+'・目的：'+t.purpose+'・狀態：'+t.s+'\n交付：'+t.deliver+(t.output?'\n摘要：'+mdSummary(t):'')+(t.error_reason?'\n錯誤原因：'+t.error_reason:'')):'目前無任務，閒置中。')+
  '</div>'+(t&&t.image?'<img class="genimg" src="'+t.image+'" alt="AI 生成圖">':'')+
  (t?'<p><button class="btn" '+(imgBusy!==null?'disabled':'')+' onclick="imgRun(tasks.indexOf(currentTask(EMP.find(x=>x[1]===\''+e[1]+'\'))),true)">'+(imgBusy!==null?'生圖中…':'AI 生圖（設計部門）')+'</button></p>':'')+
  '<h3 style="margin-top:12px">最近事件</h3>'+eventList(ev=>ev.who===e[1])+
@@ -629,6 +640,13 @@ function head(){const working=tasks.filter(t=>t.s==='進行中').length,
 function menuCard(icon,title,sub,page){return '<div class="menu-card" onclick="page(\''+page+'\')">'+
  '<div class="ic">'+icon+'</div><div><b>'+title+'</b><span>'+sub+'</span></div></div>'}
 function empOf(name){return EMP.find(e=>e[1]===name)||EMP[3]}
+function mdSummary(t){return String(t.output||'').replace(/[#>*`|_\-]/g,' ').replace(/\s+/g,' ').trim().slice(0,140)}
+function deliverMeta(t){const bits=[];
+ if(t.provider)bits.push(t.provider+(t.model?' '+t.model:''));
+ if(t.delivered_at)bits.push(fmtTime(t.delivered_at));
+ if(t.deliver_ms)bits.push((t.deliver_ms/1000).toFixed(1)+' 秒');
+ if(t.deliverable_chars)bits.push('全文 '+t.deliverable_chars+' 字');
+ return bits.join('・')}
 function taskCard(t,i){const st=effectiveStaff(t),orig=staffOf(t.who);
  const sprite=st?st.sprite:empOf(t.who)[0];
  return '<div class="card"><div class="row"><img src="'+A[sprite]+'"><div class="meta">任務#'+esc(t.id??'—')+'・'+esc(effectiveWho(t))+
@@ -636,9 +654,10 @@ function taskCard(t,i){const st=effectiveStaff(t),orig=staffOf(t.who);
  '（'+esc(st?staffLabel(st)+'・當班中':empOf(t.who)[2])+'）・目的：'+esc(t.purpose)+'・<span style="color:#2fd4c4;font-weight:800">'+esc(t.s)+'</span></div></div>'+
   '<p><b>'+esc(t.t)+'</b></p><p class="meta">交付：'+esc(t.deliver)+'・狀態機：'+esc(STATE_LABEL[taskState(t)])+'（'+taskState(t)+'）</p>'+
  (t.image?'<img class="genimg" src="'+t.image+'" alt="AI 生成圖">':'')+
- (t.output?'<div class="screen"><span class="tag">AI 輸出摘要（待審核）</span>\n'+esc(t.output)+'</div>':'')+
+ (t.output?'<div class="screen"><span class="tag">交付摘要（'+esc(t.s)+'）</span>\n'+esc(mdSummary(t))+(deliverMeta(t)?'\n'+esc(deliverMeta(t)):'')+'</div>':'')+
  (t.error_reason?'<p class="meta" style="color:#ff8f9a">錯誤：'+esc(t.error_reason)+'</p>':'')+eventList(ev=>ev.task_title===t.t)+
- '<div class="row"><button class="btn" '+(aiBusy===i?'disabled':'')+' onclick="aiRun('+i+')">'+(aiBusy===i?'AI 執行中…':'AI 執行')+'</button>'+
+ '<div class="row">'+((t.output||t.has_deliverable)?'<button class="btn" onclick="openReport('+i+')">查看交付物</button>':'')+
+ '<button class="btn'+((t.output||t.has_deliverable)?' ghost':'')+'" '+(aiBusy===i?'disabled':'')+' onclick="aiRun('+i+')">'+(aiBusy===i?'AI 執行中…':'AI 執行')+'</button>'+
  '<button class="btn ghost" '+(imgBusy===i?'disabled':'')+' onclick="imgRun('+i+')">'+(imgBusy===i?'生圖中…':'AI 生圖')+'</button>'+
   '<button class="btn ghost" onclick="advance('+i+')">'+(t.stage==='會議'?'開會討論':'推進下一階段')+'</button>'+
  '<button class="btn ghost" style="margin-left:auto" onclick="delTask('+i+')">刪除</button></div></div>'}
@@ -691,10 +710,30 @@ approve:()=>{const list=tasks.map((t,i)=>[t,i]).filter(([t])=>t.s==='待批准'|
  return head()+'<h2>'+ICON.crown+' 待董事長批准（'+list.length+'）</h2>'+
  '<p class="sub">Lin 董事長最終批准：報價、對外發布、預算與合約都停在這裡，批准後員工才繼續推進；退回會扣該員工 200 雪幣並記錄。</p>'+
  (list.length?list.map(([t,i])=>'<div class="card"><p><b>'+esc(t.t)+'</b></p><p class="meta">'+
-  esc(t.who)+'・'+esc(t.stage)+'・目的：'+esc(t.purpose)+'<br>交付：'+esc(t.deliver)+'</p>'+
-  '<div class="row"><button class="btn" onclick="decide('+i+',true)">批准</button>'+
+  esc(t.who)+'・'+esc(t.stage)+'・目的：'+esc(t.purpose)+'<br>交付：'+esc(t.deliver)+
+  (t.output?'<br>摘要：'+esc(mdSummary(t)):'')+(deliverMeta(t)?'<br>'+esc(deliverMeta(t)):'')+'</p>'+
+  '<div class="row">'+((t.output||t.has_deliverable)?'<button class="btn ghost" onclick="openReport('+i+')">查看交付物</button>':'')+
+  '<button class="btn" onclick="decide('+i+',true)">批准</button>'+
   '<button class="btn ghost" onclick="decide('+i+',false)">退回（扣 200 雪幣）</button></div></div>').join('')
  :'<div class="card" style="text-align:center">目前沒有待批准事項，辦公室照常運作。</div>')},
+report:()=>{const t=tasks[reportIdx];if(!t)return head()+'<div class="card">找不到任務。</div>';
+ const d=reportCache[t.id||t.t];
+ const meta='<p class="meta">交付人：'+esc(effectiveWho(t))+(t.who!==effectiveWho(t)?'（原派 '+esc(t.who)+'）':'')+
+  '・階段：'+esc(t.stage)+'・目的：'+esc(t.purpose)+'・狀態：'+esc(t.s)+'<br>交付物：'+esc(t.deliver)+
+  (d&&d.provider?'<br>模型：'+esc(d.provider+' '+d.model)+(d.ms?'・'+(d.ms/1000).toFixed(1)+' 秒':''):'')+
+  (d&&d.delivered_at?'<br>交付時間：'+esc(fmtTime(d.delivered_at)):'')+'</p>';
+ if(!d)return head()+'<h2>交付物報告</h2><div class="card"><p><b>'+esc(t.t)+'</b></p>'+meta+
+  '<p class="meta">載入完整交付物中…</p></div>';
+ return head()+'<button class="btn ghost" onclick="page(\'tasks\')">← 回任務看板</button>'+
+  '<h2 style="margin-top:14px">'+esc(t.t)+'</h2>'+meta+
+  (d.legacy?'<div class="note">這件是舊版交付，只存了摘要；新版 AI 執行起完整輸出存 Neon。</div>':'')+
+  '<div class="report">'+mdHtml(d.content||'')+'</div>'+
+  (d.image?'<img class="genimg" src="'+d.image+'" alt="AI 生成圖">':'')+
+  '<div class="row" style="margin-top:14px;flex-wrap:wrap">'+
+  '<button class="btn" onclick="decide('+reportIdx+',true,\'report\')">批准</button>'+
+  '<button class="btn ghost" onclick="decide('+reportIdx+',false,\'report\')">退回（扣 200 雪幣）</button>'+
+  '<button class="btn ghost" onclick="downloadReport()">下載 .md</button>'+
+  '<button class="btn ghost" onclick="copyReport()">複製全文</button></div>'},
 profile:()=>head()+'<h2>brand-profile・月報</h2><div class="card"><b>造界所 / SnowRealm</b>'+
  '<p>定位：一整套行銷核心引擎，先生成再優化。入口先問目的（曝光或成交），再查有無品牌。</p>'+
  '<p>健檢：44/85，行動入口 3/15。AI 搜尋曝光因服務頁未上線列無法驗證，不捏造績效。</p>'+
@@ -765,6 +804,58 @@ window.imgRun=async(i,fromDetail)=>{const t=tasks[i];if(!t||imgBusy!==null)retur
    if(!r.ok)alert(d.error||'AI 生圖失敗')}
  }catch(e){alert('連線失敗，生圖未執行。')}
  imgBusy=null;if(fromDetail)showPerson(empOf(t.who));else page('tasks')};
+let reportIdx=-1;const reportCache={};
+function mdInline(x){return x
+ .replace(/`([^`]+)`/g,'<code>$1</code>')
+ .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>')
+ .replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<i>$2</i>')
+ .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')
+ .replace(/&lt;(https?:[^&\s]+)&gt;/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')}
+function mdHtml(md){
+ const lines=esc(String(md||'')).split('\n');let html='',inList=null,inCode=false,codeBuf=[];
+ const closeList=()=>{if(inList){html+='</'+inList+'>';inList=null}};
+ const cells=r=>r.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim());
+ for(let i=0;i<lines.length;i++){const line=lines[i];
+  if(/^```/.test(line.trim())){if(inCode){html+='<pre>'+codeBuf.join('\n')+'</pre>';codeBuf=[];inCode=false}else{closeList();inCode=true}continue}
+  if(inCode){codeBuf.push(line);continue}
+  if(/^\s*\|.*\|\s*$/.test(line)&&i+1<lines.length&&/^\s*\|?[\s:|-]+\|?\s*$/.test(lines[i+1])&&lines[i+1].includes('-')){
+   closeList();const head=cells(line);i+=2;let rows='';
+   while(i<lines.length&&/^\s*\|.*\|\s*$/.test(lines[i])){rows+='<tr>'+cells(lines[i]).map(c=>'<td>'+mdInline(c)+'</td>').join('')+'</tr>';i++}
+   i--;html+='<div class="tblwrap"><table><thead><tr>'+head.map(c=>'<th>'+mdInline(c)+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>';continue}
+  const h=line.match(/^(#{1,4})\s+(.*)/);
+  if(h){closeList();const lv=Math.min(3,h[1].length);html+='<h'+lv+'>'+mdInline(h[2])+'</h'+lv+'>';continue}
+  if(/^\s*(-{3,}|\*{3,})\s*$/.test(line)){closeList();html+='<hr>';continue}
+  const ul=line.match(/^\s*[-*+]\s+(.*)/),ol=line.match(/^\s*\d+[.)]\s+(.*)/);
+  if(ul||ol){const tag=ul?'ul':'ol';if(inList!==tag){closeList();html+='<'+tag+'>';inList=tag}
+   html+='<li>'+mdInline((ul||ol)[1])+'</li>';continue}
+  closeList();
+  if(/^\s*&gt;\s?/.test(line)){html+='<blockquote>'+mdInline(line.replace(/^\s*&gt;\s?/,''))+'</blockquote>';continue}
+  if(line.trim())html+='<p>'+mdInline(line.trim())+'</p>'}
+ closeList();if(inCode)html+='<pre>'+codeBuf.join('\n')+'</pre>';
+ return html||'<p>（無內容）</p>'}
+window.openReport=async i=>{reportIdx=i;const t=tasks[i];if(!t)return;
+ drawer.classList.add('open');page('report');
+ try{const q=t.id?('id='+encodeURIComponent(t.id)):('title='+encodeURIComponent(t.t));
+  const r=await fetch('/api/deliverable?'+q);const d=await r.json();
+  if(!r.ok)throw new Error(d.error||'載入失敗');
+  reportCache[t.id||t.t]=d;
+  if(d.provider){t.provider=d.provider;t.model=d.model;t.delivered_at=d.delivered_at;t.deliver_ms=d.ms;t.has_deliverable=!d.legacy;t.deliverable_chars=(d.content||'').length}
+ }catch(e){reportCache[t.id||t.t]={content:t.output||'',legacy:true,provider:t.provider||'',model:t.model||'',delivered_at:t.delivered_at,ms:t.deliver_ms||0}}
+ page('report')};
+function reportMd(){const t=tasks[reportIdx];const d=t&&reportCache[t.id||t.t];if(!t||!d)return'';
+ return '# '+t.t+'\n\n- 交付人：'+effectiveWho(t)+'\n- 階段：'+t.stage+'・目的：'+t.purpose+'・狀態：'+t.s+
+  (d.provider?'\n- 模型：'+d.provider+' '+d.model:'')+
+  (d.delivered_at?'\n- 交付時間：'+fmtTime(d.delivered_at):'')+
+  '\n\n---\n\n'+(d.content||'')}
+window.downloadReport=()=>{const t=tasks[reportIdx];if(!t)return;
+ const blob=new Blob([reportMd()],{type:'text/markdown;charset=utf-8'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download=(t.t||'deliverable').replace(/[\\/:*?"<>|]/g,'_')+'.md';a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+window.copyReport=async()=>{const text=reportMd();if(!text)return;
+ try{await navigator.clipboard.writeText(text);alert('已複製交付物全文。')}
+ catch(e){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);
+  ta.select();document.execCommand('copy');ta.remove();alert('已複製交付物全文。')}};
 window.aiRun=async i=>{const t=tasks[i];if(!t||aiBusy!==null)return;
  const prev={s:t.s,need:t.need};t.s='進行中';t.need=false;t.error_reason='';aiBusy=i;
  store.set('bo-tasks2',tasks);placeByState();page('tasks');
@@ -797,11 +888,11 @@ window.advance=async i=>{const t=tasks[i];
  await apiPost({action:'update',title:t.t,who:t.who,stage:t.stage,status:t.s,eventType:t.s==='完成'?'完成':'推進'});page('tasks')};
 window.delTask=async i=>{const t=tasks[i];tasks.splice(i,1);store.set('bo-tasks2',tasks);
  await apiPost({action:'delete',title:t.t,who:t.who});page('tasks')};
-window.decide=async(i,ok)=>{const t=tasks[i];
+window.decide=async(i,ok,back)=>{const t=tasks[i];
  if(ok){t.s='進行中';t.need=false}else{t.s='進行中';t.need=false;
   coins[t.who]=Math.max(0,(coins[t.who]||0)-200);store.set('bo-coins',coins)}
  store.set('bo-tasks2',tasks);
- await apiPost({action:'update',title:t.t,who:t.who,stage:t.stage,status:t.s,need:false,eventType:ok?'批准':'退回'});page('approve')};
+ await apiPost({action:'update',title:t.t,who:t.who,stage:t.stage,status:t.s,need:false,eventType:ok?'批准':'退回'});page(back||'approve')};
 
 // ===== Game control: select a person, command movement / actions / tasks =====
 let selectedId=null;const commanded={};
