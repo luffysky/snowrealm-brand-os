@@ -19,7 +19,7 @@ body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-
 .wx{position:absolute;top:calc(env(safe-area-inset-top) + 72px);right:10px;z-index:20;background:rgba(8,20,38,.62);border:1px solid rgba(255,255,255,.2);padding:4px 10px;border-radius:999px;font-weight:600;font-size:12px;opacity:.9}
 .zoom{position:absolute;right:12px;top:46%;z-index:20;display:flex;flex-direction:column;gap:12px}
 .zoom .round{width:46px;height:46px;font-size:24px;background:rgba(8,20,38,.62)}
-.tabs{position:absolute;left:6px;right:6px;bottom:calc(env(safe-area-inset-bottom) + 8px);z-index:20;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.tabs{position:absolute;left:6px;right:6px;bottom:calc(env(safe-area-inset-bottom) + 8px);z-index:20;display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px}
 .tabs button{min-width:0;overflow:hidden;padding:10px 1px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(8,20,38,.72);backdrop-filter:blur(6px);color:#fff;font-size:11px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:2px;white-space:nowrap;letter-spacing:0}
 .tabs button svg{width:13px;height:13px;flex:none}
 .tabs button.on{background:#f7b733;color:#1a1405;border-color:#f7b733}
@@ -102,6 +102,12 @@ body.anim-reduced .emp.walking img{animation-duration:.8s}
 .commuter .nm{font-size:14px;font-weight:800;background:rgba(8,20,38,.85);border:1.5px solid #8fd0ff;border-radius:999px;padding:1px 8px;white-space:nowrap}
 .pathline{position:absolute;z-index:5;border-top:4px dashed rgba(143,208,255,.65);transform-origin:0 50%;pointer-events:none}
 .ev{font-size:13px;opacity:.88;line-height:1.6}.st{font-weight:900}
+.needs{margin:10px 0}.need{display:grid;grid-template-columns:52px 1fr 38px;gap:8px;align-items:center;margin:6px 0;font-size:13px;font-weight:800}
+.need .bar{height:10px;border-radius:999px;background:#1b3358;overflow:hidden}.need .fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#2fd4c4,#f7b733)}
+.need.low .fill{background:linear-gradient(90deg,#ff5964,#f7b733)}
+.shelf{position:absolute;transform:translate(-50%,-50%);z-index:6;width:250px;background:rgba(8,24,46,.88);border:2px solid rgba(143,208,255,.65);border-radius:22px;padding:14px 16px;cursor:pointer;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.shelf b{font-size:27px;display:block}.shelf span{display:block;font-size:21px;opacity:.9;line-height:1.55}.shelf .price{color:#f7b733;font-weight:900}
+.bagtag{position:absolute;left:58%;top:52%;z-index:10;background:#f7b733;color:#1a1405;border-radius:999px;padding:3px 10px;font-size:18px;font-weight:900;white-space:nowrap}
 </style></head><body>
 <div id="scene"><div id="world"><div id="stage"><img id="bg" alt=""><div id="shade"></div><div id="layer"></div></div></div>
 <canvas id="weather"></canvas><div class="fog" id="fog"></div>
@@ -139,7 +145,12 @@ gym:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round
 scope:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M4 20l6-6M14 4l6 6-8 4-4-4zM10 14l-4 6M14 14l2 6"/></svg>',
 flame:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M12 3c2 4 6 6 6 11a6 6 0 1 1-12 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3 0-5 0-7z"/></svg>',
 elev:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M12 3v18M8 9l2-2 2 2M8 17l2 2 2-2"/></svg>',
-cat:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M5 10V4l4 3h6l4-3v6a7 7 0 1 1-14 0z"/><circle cx="9.5" cy="13" r=".6" fill="currentColor"/><circle cx="14.5" cy="13" r=".6" fill="currentColor"/></svg>'};
+cart:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2l2.4 12h10.4L20 7H6"/></svg>',
+ basket:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M5 9l3-6M19 9l-3-6M3 9h18l-2 11H5zM9 13v4M15 13v4"/></svg>',
+ apple:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M12 8c1-3 3-4 6-4 0 3-1 5-4 5M12 8c-4-3-9 0-8 6 1 5 4 8 8 6 4 2 7-1 8-6 1-6-4-9-8-6z"/></svg>',
+ utensils:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><path d="M7 2v20M4 2v6a3 3 0 0 0 6 0V2M17 2c-2 3-2 7 0 9v11"/></svg>',
+ wallet:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M4 6h16v13H4zM4 6a2 2 0 0 1 2-2h12"/><circle cx="16.5" cy="12.5" r="1.2" fill="currentColor"/></svg>',
+ cat:'<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M5 10V4l4 3h6l4-3v6a7 7 0 1 1-14 0z"/><circle cx="9.5" cy="13" r=".6" fill="currentColor"/><circle cx="14.5" cy="13" r=".6" fill="currentColor"/></svg>'};
 document.getElementById('menuBtn').innerHTML=ICON.menu;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
@@ -257,7 +268,8 @@ const ROOMS={
  '5F':[['品管室',420,720],['會客室',720,760],['客戶經理室',300,980],['培訓室',640,1080],['圖書室',180,720],['遊戲休閒區',840,1220]],
  '6F':[['董事長室',300,720],['執行長室',560,760],['總指揮室',800,720],['董事會議室',620,1080],['秘書區',320,1120],['茶水間',150,950]],
  dorm:[['宿舍交誼廳',500,680],['公共廚房',220,900],['床位區 A',780,900],['床位區 B',300,1180],['洗衣房',620,1180],['宿舍健身角',840,1250]],
- RF:[['天台花園',500,650],['休息區',300,950],['暖爐',620,900],['望遠鏡',820,700],['健身區',200,1250]]};
+ market:[['蔬果區',250,650],['肉品海鮮',750,650],['飲料零食',250,980],['日用品',750,980],['收銀台',500,1320],['購物籃',150,1320]],
+  RF:[['天台花園',500,650],['休息區',300,950],['暖爐',620,900],['望遠鏡',820,700],['健身區',200,1250]]};
 const MEET_SPOTS=[[620,966],[670,966],[720,966],[770,966],[645,1000],[695,1000],[745,1000],[595,1000],[795,1000],[570,966]];
 let meetingActive=false;
 let tasks=store.get('bo-tasks2',null)||[
@@ -297,7 +309,7 @@ const BUILDINGS=[['SnowRealm 學院','施工中',270,450],['數據中心','',700
 // in world units (px inside #stage). Rendering = ONE transform on #stage:
 // fit-to-screen scale + letterbox centering, then camera zoom/pan.
 // Nothing else is ever positioned in screen or % units.
-const WORLD={park:[1000,1500],hq:[1000,1250],'1F':[1000,1778],'2F':[1000,1778],'3F':[1000,1778],'4F':[1000,1778],'5F':[1000,1778],'6F':[1000,1778],RF:[1000,1778],dorm:[1000,1778]};
+const WORLD={park:[1000,1500],hq:[1000,1250],'1F':[1000,1778],'2F':[1000,1778],'3F':[1000,1778],'4F':[1000,1778],'5F':[1000,1778],'6F':[1000,1778],RF:[1000,1778],dorm:[1000,1778],market:[1000,1778]};
 const FLOOR_AREA={'1F':'200㎡・20m×10m','2F':'200㎡・20m×10m','3F':'200㎡・20m×10m','4F':'200㎡・20m×10m','5F':'200㎡・20m×10m','6F':'200㎡・20m×10m',RF:'200㎡・天台'};
 const cam={base:1,zoom:1,tx:0,ty:0};
 function worldSize(){return WORLD[view]||WORLD.hq}
@@ -336,7 +348,7 @@ function render(){fitStage();
  const tabs=document.getElementById('tabs');tabs.innerHTML='';
  const counts=f=>EMP.filter(e=>e[4]===f).length;
  [['park',ICON.trees+'園區'],['hq',ICON.building+'整棟'],['1F','1F'],['2F','2F'],['3F','3F'],
-  ['4F','4F'],['5F','5F'],['6F','6F'],['RF','RF'],['dorm','宿舍']]
+  ['4F','4F'],['5F','5F'],['6F','6F'],['RF','RF'],['dorm','宿舍'],['market','超市']]
  .forEach(([v,label])=>{const b=document.createElement('button');b.innerHTML=label;
   if(view===v)b.className='on';b.onclick=()=>{view=v;cam.zoom=1;detail.style.display='none';render()};tabs.appendChild(b)});
  const crumb=(a,b,c)=>{crumbA.textContent=a;crumbB.textContent=b;crumbC.textContent=c};
@@ -348,13 +360,17 @@ function render(){fitStage();
   h.innerHTML='Brand OS 總部大樓・點入';h.onclick=()=>{view='hq';cam.zoom=1;render()};layer.appendChild(h);
    const dm=document.createElement('button');dm.className='bld hot';dm.style.left='820px';dm.style.top='620px';
    dm.innerHTML='員工宿舍・點入<small>休息員工住這裡</small>';dm.onclick=()=>{view='dorm';cam.zoom=1;render()};layer.appendChild(dm);
-   addCommuters();return}
+   const mk=document.createElement('button');mk.className='bld hot';mk.style.left='180px';mk.style.top='760px';
+   mk.innerHTML='生鮮超市・點入<small>買菜回宿舍自己煮</small>';mk.onclick=()=>{view='market';cam.zoom=1;render()};layer.appendChild(mk);
+   addCommuters();addParkShoppers();return}
  if(view==='hq'){bg.src=A.hq;;crumb('園區','總部 6層+RF','L1・每層200㎡');
   addRooms(false);
   EMP.forEach(e=>{const el=empEl(e);empEls[e[0]]=el;layer.appendChild(el)});
   addCrowd();addProps();addBall();placeByState();return}
  if(view==='dorm'){bg.src=A.f5||A.room;crumb('園區','員工宿舍','休息區・不呼叫 AI');
    addRooms(true);addDormStaff();addProps(true);return}
+ if(view==='market'){bg.src=A.f1||A.room;crumb('園區','生鮮超市','雪幣消費・不碰真錢');
+   addMarket();return}
  // floor closeup
  bg.src=A[{'1F':'f1','2F':'f2','3F':'f3','4F':'f4','5F':'f5','6F':'f6','RF':'frf'}[view]]||A.room;;crumb('園區 › 總部',view,FLOOR_AREA[view]||'L2');
  addRooms(true);
@@ -405,6 +421,7 @@ const PROPS={hq:[['chair',450,725,'坐下滾一圈'],['coffee',690,855,'泡茶']
  '5F':[['chair',720,900,'坐下滾一圈'],['coffee',300,760,'泡茶'],['drop',360,820,'喝水'],['door',180,1100,'開關門'],['monitor',640,1040,'玩電腦'],['cat',840,1180,'薛丁格的貓']],
  '6F':[['chair',620,1040,'坐下滾一圈'],['coffee',180,900,'泡茶'],['drop',240,960,'喝水'],['door',420,1250,'開關門'],['monitor',800,760,'玩電腦'],['cat',320,1080,'薛丁格的貓']],
  RF:[['chair',720,1067,'坐下滾一圈'],['coffee',380,853,'泡茶'],['drop',440,889,'喝水'],['door',160,747,'開關門'],['monitor',840,853,'玩電腦'],['cat',240,996,'薛丁格的貓']]};
+PROPS.market=[['apple',250,760,'挑蔬果'],['basket',750,760,'挑肉品海鮮'],['coffee',250,1090,'飲料零食'],['printer',750,1090,'日用品'],['wallet',500,1430,'收銀台結帳'],['cart',150,1430,'拿購物籃']];
 PROPS.dorm=[['bed',780,980,'回床睡覺'],['coffee',220,980,'公共廚房煮飯'],['fridge',120,1080,'冰箱拿飲料'],['tv',500,760,'交誼廳看電視'],['plant',880,760,'澆花'],['gym',840,1330,'宿舍健身'],['door',500,1400,'宿舍大門'],['cat',640,1040,'宿舍貓']];
 PROPS.hq.push(['gym',250,880,'健身房運動'],['plant',820,760,'澆水'],['printer',300,640,'印表機出紙'],['elev',600,820,'搭電梯'],['scope',800,240,'望遠鏡看星'],['flame',640,250,'暖爐取暖'],['tv',500,560,'看電視'],['fridge',760,900,'冰箱拿飲料']);
 PROPS['1F'].push(['gym',820,1200,'健身器材'],['fridge',260,1060,'冰箱拿飲料'],['plant',880,900,'澆水'],['elev',600,1000,'搭電梯'],['printer',700,760,'印表機']);
@@ -418,7 +435,7 @@ let doorOpen=false,pcGame=false;
 function addProps(big){
  (PROPS[view]||PROPS.hq).forEach(([icon,x,y,label])=>{const p=document.createElement('button');p.className='prop';
   p.style.left=x+'px';p.style.top=y+'px';p.innerHTML=ICON[icon];p.title=label;
-  p.onclick=ev=>{ev.stopPropagation();useProp(icon,p)};layer.appendChild(p)})}
+  p.onclick=ev=>{ev.stopPropagation();if(view==='market')marketProp(label);else useProp(icon,p)};layer.appendChild(p)})}
 function nearestEmp(x){let best=null,bd=1e9;for(const id in empEls){const el=empEls[id];
  const d=Math.abs(parseFloat(el.style.left)-x);if(d<bd){bd=d;best=id}}return best}
 function useProp(icon,p){
@@ -477,7 +494,7 @@ function showPerson(e){detail.style.display='block';
  '</div>'+(t&&t.image?'<img class="genimg" src="'+t.image+'" alt="AI 生成圖">':'')+
  (t?'<p><button class="btn" '+(imgBusy!==null?'disabled':'')+' onclick="imgRun(tasks.indexOf(currentTask(EMP.find(x=>x[1]===\''+e[1]+'\'))),true)">'+(imgBusy!==null?'生圖中…':'AI 生圖（設計部門）')+'</button></p>':'')+
  '<h3 style="margin-top:12px">最近事件</h3>'+eventList(ev=>ev.who===e[1])+
- controlBar(e)+'<p><button class="btn ghost" onclick="detail.style.display=\'none\'">關閉</button></p>'}
+ needsBars(onDutyName(e[0])||e[1])+controlBar(e)+'<p><button class="btn ghost" onclick="detail.style.display=\'none\'">關閉</button></p>'}
 // Position is driven by task state machine, never random-while-working:
 // working=at desk, queued=near desk, review=before QC/chairman, idle=coffee area, error/done=stay.
 const COFFEE={'1F':[500,966],'2F':[560,838],'3F':[730,724],'4F':[450,604],'5F':[720,462],'6F':[700,338],'RF':[640,216]};
@@ -592,6 +609,7 @@ home:()=>head()+
  menuCard(ICON.scroll,'公司規章','組織、獎懲、摸魚條款','rules')+
  menuCard(ICON.snow,'雪幣薪資','虛擬薪資與排行','coins')+
  menuCard(ICON.users,'員工名冊・班表','86 人三班輪班，當班名單','roster')+
+  menuCard(ICON.cart,'虛擬人類生活','生鮮超市・宿舍煮飯・需求與日常事件','life')+
  '<div class="card"><b>世界系統</b><p class="meta">天氣</p><div class="seg">'+
  ['雪','雨','風','霧','晴'].map(w=>'<button class="'+(weatherMode===w?'on':'')+'" onclick="setWeather(\''+w+'\');page(\'home\')">'+w+'</button>').join('')+
  '</div><p class="meta">量子模式（疊加態／糾纏／薛丁格的貓）</p><div class="seg">'+
@@ -643,7 +661,12 @@ coins:()=>head()+'<h2>雪幣薪資（SnowCoin）</h2>'+
   return '<div class="card rank"><span class="no">'+(i+1)+'</span><img src="'+A[e[0]]+
   '" style="height:64px"><div><b>'+esc(n)+'</b> <span class="meta">'+esc(e[2])+'</span>'+
   '<div class="meta">月薪 '+c.toLocaleString()+' 雪幣</div></div><span class="bal">'+c.toLocaleString()+'</span></div>'}).join(''),
-roster:()=>{const list=ALL_STAFF.filter(x=>(rosterDept==='全部'||x.dept===rosterDept)&&(!rosterQ||x.name.includes(rosterQ)||x.post.includes(rosterQ)));
+ life:()=>head()+'<h2>虛擬人類生活</h2><p class="sub">他們不是工具人：會餓、會累、會想聊天。下班去生鮮超市買菜、回宿舍煮飯吃、聚餐、看電影。休息與生活全在本機模擬，不呼叫 AI、不花 token；雪幣是虛擬幣，不碰真錢。</p>'+
+  '<div class="card"><b>宿舍冰箱</b><p class="meta">'+(fridgeItems().length?fridgeItems().map(esc).join('、'):'空的，去超市補貨吧')+'</p>'+
+  '<div class="ctlbar"><button class="main" onclick="goView(\'market\')">去生鮮超市</button><button onclick="goView(\'dorm\')">回宿舍</button><button onclick="lifeEventNow()">辦一場生活事件</button></div></div>'+
+  '<h2>日常事件紀錄</h2><div class="card">'+(lifeLog.length?lifeLog.slice(0,12).map(x=>'<div class="ev">'+esc(x.t)+'・'+esc(x.text)+'</div>').join(''):'<div class="ev">尚無生活事件</div>')+'</div>'+
+  '<h2>當班需求概況</h2>'+EMP.slice(2).map(e=>'<div class="card"><b>'+esc(onDutyName(e[0])||e[1])+'</b><span class="meta"> '+esc(e[2])+'</span>'+needsBars(onDutyName(e[0])||e[1])+'</div>').join(''),
+ roster:()=>{const list=ALL_STAFF.filter(x=>(rosterDept==='全部'||x.dept===rosterDept)&&(!rosterQ||x.name.includes(rosterQ)||x.post.includes(rosterQ)));
  return head()+'<h2>員工名冊（'+(ALL_STAFF.length+2)+' 人・三班輪班）</h2><p class="sub">16 部門 28 崗位，每崗位 3 人輪班 8 小時（早 08-16／中 16-24／夜 00-08 台北時間）。目前當班 <b>'+SHIFTS[shiftIdx()][0]+' '+onDutyStaff().length+' 人</b>在大樓；休息 '+(ALL_STAFF.length-onDutyStaff().length)+' 人已離場回家，不碰不花不呼叫任何 AI，任務轉交同崗位當班者。</p>'+
  '<input placeholder="搜尋名字或崗位" value="'+esc(rosterQ)+'" onchange="setRosterQ(this.value)">'+
  '<div class="seg" style="flex-wrap:wrap">'+['全部'].concat(DEPARTMENTS.map(d=>d[0])).map(d=>'<button class="'+(rosterDept===d?'on':'')+'" onclick="setRosterDept(\''+d+'\')">'+d+'</button>').join('')+'</div>'+
@@ -736,7 +759,9 @@ function controlBar(e){const off=(e[0]!=='lin'&&e[0]!=='xiaoyan'&&SHIFT_STAFF[e[
  '<button onclick="command(\''+e[0]+'\',\'meeting\')">去開會</button>'+
  '<button onclick="command(\''+e[0]+'\',\'desk\')">回座位</button>'+
  '<button onclick="command(\''+e[0]+'\',\'rest\')">去休息</button>'+
- '<button onclick="command(\''+e[0]+'\',\'gym\')">去健身房</button></div>'+
+  '<button onclick="command(\''+e[0]+'\',\'gym\')">去健身房</button>'+
+  '<button onclick="shopTrip(\''+e[0]+'\')">去超市買菜</button>'+
+  '<button onclick="cookEat(\''+e[0]+'\')">回宿舍煮飯吃</button></div>'+
  '<p class="meta">操控模式：先點「操控他」，再點地面／房間／物件，他會走過去互動。</p>'}
 window.selectEmp=selectEmp;
 window.dispatchTo=name=>{drawer.classList.add('open');page('tasks');
@@ -775,14 +800,16 @@ function addDormStaff(){
    document.querySelectorAll('.emp').forEach(el=>el.classList.toggle('sel',el===d));
    detail.style.display='block';
    detail.innerHTML='<h3>'+esc(x.name)+'・'+esc(x.dept)+' '+esc(x.post)+'</h3><p>'+SHIFTS[x.shift][0]+'（'+SHIFTS[x.shift][1]+'）目前休息中，在宿舍'+acts[i%acts.length]+'。</p>'+
-   '<p class="meta">休息員工只做宿舍活動，不派 AI 任務、不呼叫任何 AI。</p>'+
+       needsBars(x.name)+'<p class="meta">休息員工只做宿舍活動，不派 AI 任務、不呼叫任何 AI。雪幣錢包 '+walletOf(x.name).toLocaleString()+'。</p>'+
    '<div class="ctlbar"><button class="main" onclick="dormCmd(\'dorm'+i+'\',\'bed\')">去睡覺</button>'+
    '<button onclick="dormCmd(\'dorm'+i+'\',\'cook\')">去煮飯</button>'+
-   '<button onclick="dormCmd(\'dorm'+i+'\',\'chat\')">去交誼廳</button></div>'+
+    '<button onclick="dormCmd(\'dorm'+i+'\',\'chat\')">去交誼廳</button>'+
+    '<button onclick="shopTrip(\''+esc(x.name)+'\')">去超市買菜</button>'+
+    '<button onclick="cookEat(\''+esc(x.name)+'\')">煮飯吃飯</button></div>'+
    '<p><button class="btn ghost" onclick="detail.style.display=\'none\'">關閉</button></p>'};
   layer.appendChild(d);empEls['dorm'+i]=d});
 }
-window.dormCmd=(id,what)=>{const el=empEls[id];if(!el)return;
+window.dormCmd=(id,what)=>{const el=empEls[id];if(!el)return;const nm=(el.querySelector('.nm')||{}).textContent||'';const nmClean=nm.replace('・休息','');const nn=needsOf(nmClean);if(what==='bed')nn.energy=Math.min(100,nn.energy+25);if(what==='cook')nn.hunger=Math.min(100,nn.hunger+30);if(what==='chat'){nn.social=Math.min(100,nn.social+25);nn.mood=Math.min(100,nn.mood+10)}saveLife();
  const target={bed:[780,980,'躺下睡覺，晚安。'],cook:[220,980,'煮點吃的。'],chat:[500,800,'交誼廳聊天。']}[what];
  el.style.transition='left 1.8s linear,top 1.4s ease';el.classList.add('walking');
  el.style.left=target[0]+'px';el.style.top=target[1]+'px';
@@ -799,6 +826,119 @@ stage.addEventListener('click',ev=>{
  commanded[selectedId]=Date.now()+12000;
  moveEmp(selectedId,Math.round(wx),Math.round(wy),Math.min(3.2,Math.max(.8,Math.hypot(wx-parseFloat(empEls[selectedId].style.left),wy-parseFloat(empEls[selectedId].style.top))/220)));
  say(selectedId,'收到，走過去。')});
+
+
+// ===== Virtual-human life simulation (local only, never calls AI) =====
+const GROCERIES=[['蔬果區','青菜與水果',120],['肉品海鮮','雞腿與鮮魚',260],['飲料零食','氣泡水與餅乾',90],['日用品','洗髮精與紙巾',150]];
+let needs=store.get('bo-needs',{}),wallet=store.get('bo-wallet',{}),fridge=store.get('bo-fridge',[]),lifeLog=store.get('bo-life',[]);
+function saveLife(){store.set('bo-needs',needs);store.set('bo-wallet',wallet);store.set('bo-fridge',fridge);store.set('bo-life',lifeLog.slice(0,60))}
+function seedNum(str){let h=0;for(const c of str)h=(h*31+c.charCodeAt(0))%997;return h}
+function needsOf(name){if(!needs[name]){const h=seedNum(name);
+  needs[name]={hunger:45+h%45,energy:45+(h*7)%50,mood:55+(h*11)%40,social:40+(h*13)%55}}
+  return needs[name]}
+function walletOf(name){if(wallet[name]==null)wallet[name]=coins[name]||8000;return wallet[name]}
+function spendCoins(name,amt){wallet[name]=Math.max(0,walletOf(name)-amt);saveLife();return wallet[name]}
+function fridgeItems(){return fridge}
+function needsBars(name){const n=needsOf(name);
+  const row=(label,v)=>'<div class="need'+(v<30?' low':'')+'"><span>'+label+'</span><span class="bar"><span class="fill" style="display:block;width:'+Math.round(v)+'%"></span></span><span>'+Math.round(v)+'</span></div>';
+  return '<div class="needs"><p class="meta"><b>虛擬人類需求</b>・雪幣錢包 '+walletOf(name).toLocaleString()+'（虛擬幣）</p>'+
+   row('飢餓',n.hunger)+row('精力',n.energy)+row('心情',n.mood)+row('社交',n.social)+'</div>'}
+function addLife(text){const t=new Date().toLocaleString('zh-TW',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+  lifeLog.unshift({t,text});saveLife()}
+window.goView=v=>{view=v;cam.zoom=1;drawer.classList.remove('open');detail.style.display='none';render()};
+function actorName(idOrName){const e=EMP.find(x=>x[0]===idOrName);return e?(onDutyName(e[0])||e[1]):idOrName}
+function actorSprite(name){const x=ALL_STAFF.find(s=>s.name===name);if(x)return x.sprite;
+  const e=EMP.find(s=>s[1]===name);return e?e[0]:'kui'}
+window.shopTrip=idOrName=>{const name=actorName(idOrName);drawer.classList.remove('open');
+  view='park';cam.zoom=1;detail.style.display='none';render();
+  const d=document.createElement('div');d.className='commuter';
+  d.innerHTML='<img src="'+A[actorSprite(name)]+'" alt=""><span class="nm">'+esc(name)+' 去超市</span>';
+  d.style.left='820px';d.style.top='640px';layer.appendChild(d);
+  setTimeout(()=>{d.style.left='190px';d.style.top='720px'},300);
+  setTimeout(()=>{view='market';cam.zoom=1;render();addShopper(name,true)},3600)};
+function addShopper(name,active){
+  const d=document.createElement('div');d.className='emp crowd';d.dataset.id='shopper';
+  d.style.left='180px';d.style.top='1420px';d.style.zIndex=9;
+  d.innerHTML='<div class="bubble"></div><div class="shadow"></div><img src="'+A[actorSprite(name)]+'" alt=""><span class="nm">'+esc(name)+'・買菜中</span>';
+  layer.appendChild(d);empEls.shopper=d;selectedId='shopper';
+  if(!active)return;
+  const picks=[GROCERIES[seedNum(name)%4],GROCERIES[(seedNum(name)+1)%4]];
+  const spots=[[250,860],[750,860],[500,1430]];
+  picks.forEach((g,i)=>setTimeout(()=>{moveEmp('shopper',spots[i][0],spots[i][1],1.7);
+    setTimeout(()=>say('shopper','挑'+g[1]+'，新鮮的。'),1800)},i*2600));
+  setTimeout(()=>{moveEmp('shopper',500,1430,1.7);
+    setTimeout(()=>{const total=picks.reduce((a,g)=>a+g[2],0);
+      spendCoins(name,total);picks.forEach(g=>fridge.push(g[1]));
+      const n=needsOf(name);n.mood=Math.min(100,n.mood+8);saveLife();
+      addLife(name+' 在生鮮超市買了'+picks.map(g=>g[1]).join('、')+'，花 '+total+' 雪幣，提袋回宿舍。');
+      const bag=document.createElement('span');bag.className='bagtag';bag.textContent='提袋・'+total+' 雪幣';d.appendChild(bag);
+      say('shopper','結帳 '+total+' 雪幣，回宿舍煮飯。');
+      setTimeout(()=>{view='dorm';cam.zoom=1;render();
+        setTimeout(()=>cookEat(name,true),700)},2600);
+    },1900)},picks.length*2600+400);
+}
+window.cookEat=(idOrName,auto)=>{const name=actorName(idOrName);drawer.classList.remove('open');
+  if(view!=='dorm'){view='dorm';cam.zoom=1;render()}
+  setTimeout(()=>{const item=fridge.shift()||'冰箱剩的雞蛋與青菜';saveLife();
+    const n=needsOf(name);n.hunger=Math.min(100,n.hunger+42);n.mood=Math.min(100,n.mood+10);n.social=Math.min(100,n.social+8);saveLife();
+    addLife(name+' 在公共廚房煮了'+item+'，在交誼廳吃飯聊天，飢餓恢復。');
+    detail.style.display='block';
+    detail.innerHTML='<h3>'+esc(name)+'・宿舍吃飯</h3><p>用'+esc(item)+'煮了一餐，自己吃也分同事。冰箱還剩：'+(fridge.length?fridge.map(esc).join('、'):'空了，記得去超市')+'。</p>'+needsBars(name)+
+     '<div class="ctlbar"><button class="main" onclick="shopTrip(\''+esc(name)+'\')">再去超市買菜</button><button onclick="detail.style.display=\'none\'">關閉</button></div>';
+  },auto?300:500)};
+function addMarket(){
+  addRooms(true);
+  const shelves=[[250,760,GROCERIES[0]], [750,760,GROCERIES[1]],[250,1090,GROCERIES[2]],[750,1090,GROCERIES[3]]];
+  shelves.forEach(([x,y,g])=>{const b=document.createElement('button');b.className='shelf';
+    b.style.left=x+'px';b.style.top=y+'px';
+    b.innerHTML='<b>'+g[0]+'</b><span>'+g[1]+'</span><span class="price">'+g[2]+' 雪幣</span>';
+    b.onclick=()=>marketProp(g[0]);layer.appendChild(b)});
+  const cash=document.createElement('button');cash.className='shelf';cash.style.left='500px';cash.style.top='1320px';
+  cash.innerHTML='<b>收銀台</b><span>雪幣結帳，不碰真錢</span>';cash.onclick=()=>marketProp('收銀台結帳');layer.appendChild(cash);
+  addProps(true);
+  const shoppers=ALL_STAFF.filter(x=>x.shift!==shiftIdx()).slice(14,20);
+  const spots=[[250,900],[750,900],[380,1180],[620,1180],[180,1420],[820,1420]];
+  shoppers.forEach((x,i)=>{const d=document.createElement('div');d.className='emp crowd';d.dataset.id='mkt'+i;
+    d.style.left=spots[i][0]+'px';d.style.top=spots[i][1]+'px';d.style.zIndex=8;
+    d.innerHTML='<div class="bubble"></div><div class="shadow"></div><img src="'+A[x.sprite]+'" style="filter:hue-rotate('+((i*61)%360)+'deg) saturate(.85)" alt=""><span class="nm">'+esc(x.name)+'・買菜</span>';
+    d.onclick=ev=>{ev.stopPropagation();selectedId='mkt'+i;empEls[selectedId]=d;
+      detail.style.display='block';
+      detail.innerHTML='<h3>'+esc(x.name)+'・'+esc(x.dept)+' '+esc(x.post)+'</h3><p>下班在生鮮超市挑食材，買回宿舍自己煮。休息不呼叫 AI。</p>'+needsBars(x.name)+
+       '<div class="ctlbar"><button class="main" onclick="shopTrip(\''+esc(x.name)+'\')">叫他買菜回宿舍</button><button onclick="cookEat(\''+esc(x.name)+'\')">回宿舍煮飯</button></div>'+
+       '<p><button class="btn ghost" onclick="detail.style.display=\'none\'">關閉</button></p>'};
+    layer.appendChild(d);empEls['mkt'+i]=d});
+}
+window.marketProp=label=>{const name=selectedId==='shopper'?'這位員工':'休息員工';
+  say2('生鮮超市・'+label+'：點一位員工，叫他買菜回宿舍煮；或點貨架看價格。雪幣消費是虛擬幣，不碰真錢。')};
+function addParkShoppers(){
+  const off=ALL_STAFF.filter(x=>x.shift!==shiftIdx()).slice(20,23);
+  off.forEach((x,i)=>{const d=document.createElement('div');d.className='commuter';
+    d.innerHTML='<img src="'+A[x.sprite]+'" alt=""><span class="nm">'+esc(x.name)+' 買菜去</span>';
+    d.style.left='820px';d.style.top='640px';layer.appendChild(d);
+    setTimeout(()=>{d.style.left='190px';d.style.top='720px'},500+i*1100);
+    setTimeout(()=>{if(d.isConnected){d.style.left='820px';d.style.top='640px'}},7200+i*1100)});
+}
+// Needs tick: work drains, rest recovers. Local simulation only.
+setInterval(()=>{if(animMode==='paused')return;
+  EMP.slice(2).forEach(e=>{const name=onDutyName(e[0])||e[1],n=needsOf(name),st=stateOf(e);
+    if(st==='working'){n.energy=Math.max(0,n.energy-2);n.hunger=Math.max(0,n.hunger-1.6)}
+    else{n.energy=Math.min(100,n.energy+.8);n.mood=Math.min(100,n.mood+.5)}
+    n.social=Math.max(0,n.social-.4);
+    if(n.hunger<22&&view==='hq')say(e[0],'肚子餓了，等下去超市買菜回宿舍煮。');
+    else if(n.energy<20&&view==='hq')say(e[0],'有點累，休息一下再繼續。');
+    else if(n.social<22&&view==='hq')say(e[0],'想找人聊天，茶水間見。')});
+  ALL_STAFF.filter(x=>x.shift!==shiftIdx()).slice(0,28).forEach(x=>{const n=needsOf(x.name);
+    n.energy=Math.min(100,n.energy+2);n.hunger=Math.max(0,n.hunger-.8);n.mood=Math.min(100,n.mood+1)});
+  saveLife()},45000);
+const LIFE_EVENTS=['宿舍聚餐：公共廚房煮火鍋，大家分工洗菜切肉。','宿舍電影夜：交誼廳投影，糖糖選片、阿算準備零食。','生日小慶祝：葵葵買了蛋糕，雪幣大家分攤。','買菜團：三個人去生鮮超市比價，挑到特價鮮魚。','宿舍大掃除：交誼廳與廚房一起整理，冰箱清出過期品。','天台夜聊：下班的人帶飲料上天台看雪。'];
+window.lifeEventNow=()=>{const text=LIFE_EVENTS[Math.floor(Math.random()*LIFE_EVENTS.length)];
+  addLife(text);drawer.classList.remove('open');view='dorm';cam.zoom=1;render();
+  setTimeout(()=>say2('生活事件：'+text+'（本機模擬，不呼叫 AI）'),500)};
+(function dailyLife(){try{const now=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Taipei'}));
+  const key='bo-life-'+now.toISOString().slice(0,10);
+  if(!localStorage.getItem(key)){localStorage.setItem(key,'1');
+    addLife(LIFE_EVENTS[now.getDate()%LIFE_EVENTS.length])}}catch(e){}})();
+setInterval(()=>{if(Math.random()<.35&&view==='dorm')addLife(LIFE_EVENTS[Math.floor(Math.random()*LIFE_EVENTS.length)])},180000);
 
 placeByState();maybeMorningMeeting();
 menuBtn.onclick=()=>{page('home');drawer.classList.add('open')};
