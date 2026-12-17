@@ -1280,7 +1280,7 @@ setInterval(()=>{if(Math.random()<.35&&view==='dorm')addLife(LIFE_EVENTS[Math.fl
 // collision, interaction point. People: A* pathfinding around furniture,
 // y-sort depth, walk animation, sitting. Dorm/market/park = other maps.
 (function(){
-const TW=22,TH=35; // iso tile half-extents: diamond 44x70, portrait map
+const TW=29,TH=28; // iso tile half-extents: diamond 54x60, wide map fills phone width
 const GW=20,GH=12;
 const MAT={wood:[.66,.47,.30],wood2:[.57,.39,.25],tile:[.72,.80,.87],carpet:[.27,.40,.64],carpet2:[.46,.34,.60],grass:[.38,.56,.40],snow:[.90,.93,.98],path:[.58,.55,.50],kitchen:[.82,.74,.60],gym:[.32,.37,.46],roof:[.50,.42,.36],market:[.84,.85,.81],bedroom:[.52,.44,.58]};
 const ROOMDEF={
@@ -1297,26 +1297,27 @@ function furnFor(room){
  const n=room[0],x=room[1],y=room[2],w=room[3],h=room[4],out=[];
  const add=(type,fx,fy,fw,fh,col,label)=>{if(fx>=x&&fy>=y&&fx+fw<=x+w&&fy+fh<=y+h)out.push({type,x:fx,y:fy,w:fw,h:fh,col,label:label||type,room:n})};
  if(/入口/.test(n)){}
- else if(/洗手間/.test(n)){add('sink',x+1,y,2,1,[.85,.9,.92],'洗手台');add('toilet',x+w-2,y,1,1,[.92,.94,.96],'馬桶')}
+ else if(/洗手間/.test(n)){add('sink',x+3,y+2,2,1,[.85,.9,.92],'洗手台');add('toilet',x+1,y+2,1,1,[.92,.94,.96],'馬桶');add('plant',x,y+2,1,1,[.22,.5,.3],'植物')}
  else if(/淋浴/.test(n)){add('shower',x+1,y,2,2,[.75,.88,.95],'淋浴間');add('sink',x+w-2,y,1,1,[.85,.9,.92],'洗手台')}
  else if(/洗衣/.test(n)){add('washer',x+1,y,1,1,[.88,.9,.94],'洗衣機');add('washer',x+3,y,1,1,[.88,.9,.94],'洗衣機')}
  else if(/母嬰/.test(n)){add('sofa',x+1,y+1,2,1,[.7,.55,.6],'哺乳沙發');add('bed',x+1,y+3,2,1,[.8,.7,.75],'嬰兒床')}
- else if(/會議|培訓|董事會/.test(n)){add('table',x+2,y+2,Math.min(4,w-4),2,[.45,.30,.18],'會議桌');add('chair',x+2,y+1,1,1,[.25,.3,.45],'椅子');add('chair',x+4,y+1,1,1,[.25,.3,.45],'椅子');add('whiteboard',x+w-1,y+1,1,2,[.92,.95,.97],'白板')}
- else if(/健身/.test(n)){add('gym',x+1,y+1,2,1,[.2,.22,.28],'跑步機');add('gym',x+4,y+1,2,1,[.55,.2,.25],'重訓架');add('gym',x+1,y+3,2,1,[.3,.35,.4],'飛輪')}
- else if(/茶水|廚房/.test(n)){add('counter',x+1,y,3,1,[.75,.68,.55],'流理台');add('fridge',x+w-1,y,1,1,[.8,.85,.9],'冰箱');add('table',x+1,y+2,2,1,[.5,.35,.2],'餐桌');add('chair',x+1,y+3,1,1,[.3,.4,.5],'椅子')}
- else if(/床位/.test(n)){for(let i=0;i<Math.min(4,w-2);i+=2)add('bed',x+1+i,y+1,2,1,[.45,.55,.85],'床')}
- else if(/蔬果|肉品|飲料|日用品/.test(n)){for(let r=0;r<2;r++)add('shelf',x+1,y+1+r*2,Math.min(4,w-2),1,[.35,.55,.4],'貨架')}
+ else if(/會議|培訓|董事會/.test(n)){add('table',x+2,y+2,Math.min(4,w-4),2,[.45,.30,.18],'會議桌');for(let i=0;i<3;i++){add('chair',x+2+i*2,y+1,1,1,[.25,.3,.45],'椅子');add('chair',x+2+i*2,y+4,1,1,[.25,.3,.45],'椅子')}add('whiteboard',x+w-1,y+1,1,2,[.92,.95,.97],'白板');add('shelf',x,y,1,2,[.45,.32,.2],'資料櫃');add('plant',x+w-1,y+h-1,1,1,[.22,.5,.3],'植物')}
+ else if(/健身/.test(n)){add('gym',x+1,y+1,2,1,[.2,.22,.28],'跑步機');add('gym',x+4,y+1,2,1,[.55,.2,.25],'重訓架');add('gym',x+1,y+3,2,1,[.3,.35,.4],'飛輪');add('gym',x+4,y+3,2,1,[.2,.22,.28],'跑步機');add('gym',x+1,y+5,2,1,[.55,.2,.25],'重訓架');add('plant',x+w-1,y+h-1,1,1,[.22,.5,.3],'植物')}
+ else if(/茶水|廚房/.test(n)){add('counter',x+1,y,3,1,[.75,.68,.55],'流理台');add('fridge',x+w-1,y,1,1,[.8,.85,.9],'冰箱');add('table',x+1,y+2,2,1,[.5,.35,.2],'餐桌');add('chair',x+1,y+3,1,1,[.3,.4,.5],'椅子');add('chair',x+3,y+2,1,1,[.3,.4,.5],'椅子');add('shelf',x,y+2,1,2,[.45,.32,.2],'餐櫃');add('plant',x+w-1,y+h-1,1,1,[.22,.5,.3],'植物')}
+ else if(/床位/.test(n)){for(let r=0;r<2;r++)for(let i=0;i<Math.min(6,w-2);i+=3){add('bed',x+1+i,y+1+r*3,2,1,[.45,.55,.85],'床');add('shelf',x+3+i,y+1+r*3,1,1,[.45,.32,.2],'衣櫃')}}
+ else if(/蔬果|肉品|飲料|日用品/.test(n)){for(let r=0;r<3;r++)add('shelf',x+1,y+r*2,Math.min(4,w-3),1,[.35,.55,.4],'貨架');add('shelf',x+5,y,1,1,[.35,.55,.4],'貨架');add('shelf',x+5,y+3,1,1,[.35,.55,.4],'貨架')}
  else if(/收銀/.test(n)){add('counter',x+1,y+1,4,1,[.3,.35,.45],'收銀台')}
- else if(/機房/.test(n)){for(let i=0;i<3;i++)add('server',x+1+i*2,y,1,1,[.15,.18,.25],'伺服器櫃')}
- else if(/圖書|資料|檔案|儲藏/.test(n)){for(let i=0;i<2;i++)add('shelf',x+1+i*3,y,1,2,[.45,.32,.2],'書櫃')}
+ else if(/機房/.test(n)){for(let r=0;r<2;r++)for(let i=0;i<3;i++)add('server',x+1+i*2,y+r*3,1,1,[.15,.18,.25],'伺服器櫃');add('desk',x+1,y+2,2,1,[.55,.4,.26],'監控桌')}
+ else if(/圖書|資料|檔案|儲藏/.test(n)){for(let r=0;r<2;r++)for(let i=0;i<3;i++)add('shelf',x+1+i*2,y+r*3,1,2,[.45,.32,.2],'書櫃');add('table',x+2,y+h-2,2,1,[.5,.35,.2],'閱讀桌')}
  else if(/攝影/.test(n)){add('tv',x+2,y,3,1,[.15,.2,.3],'攝影背景');add('sofa',x+2,y+3,2,1,[.5,.45,.6],'道具沙發')}
  else if(/花園/.test(n)){for(let i=0;i<3;i++)add('plant',x+1+i*3,y+1+(i%2),1,1,[.22,.5,.3],'雪松');add('sofa',x+3,y+4,3,1,[.6,.45,.35],'戶外沙發')}
  else if(/望遠鏡/.test(n)){add('scope',x+2,y+2,1,1,[.7,.72,.75],'望遠鏡')}
  else if(/暖爐/.test(n)){add('fire',x+2,y+2,2,1,[.85,.45,.2],'暖爐');add('sofa',x+1,y+4,3,1,[.55,.4,.3],'沙發')}
- else if(/休息|接待|交誼|遊戲/.test(n)){add('sofa',x+1,y+2,3,1,[.45,.5,.7],'沙發');add('table',x+2,y+3,2,1,[.5,.35,.2],'茶几');add('tv',x+w-2,y,2,1,[.15,.2,.3],'電視')}
- else if(/前台/.test(n)){add('counter',x+2,y+2,3,1,[.65,.5,.35],'前台櫃台');add('sofa',x+1,y+4,3,1,[.5,.45,.65],'等候沙發')}
- else{const desks=Math.max(1,Math.min(2,Math.floor(w/3)));
-   for(let i=0;i<desks;i++){add('desk',x+1+i*3,y+1,2,1,[.55,.4,.26],'辦公桌');add('chair',x+1+i*3,y+2,1,1,[.25,.3,.45],'辦公椅')}}
+ else if(/休息|接待|交誼|遊戲/.test(n)){add('sofa',x+1,y+2,3,1,[.45,.5,.7],'沙發');add('table',x+2,y+3,2,1,[.5,.35,.2],'茶几');add('tv',x+w-2,y,2,1,[.15,.2,.3],'電視');add('chair',x+5,y+2,1,1,[.3,.4,.5],'單椅');add('chair',x+5,y+4,1,1,[.3,.4,.5],'單椅');add('shelf',x,y,1,2,[.45,.32,.2],'櫃子');add('plant',x+w-1,y+h-1,1,1,[.22,.5,.3],'植物')}
+ else if(/前台/.test(n)){add('counter',x+2,y+1,3,1,[.65,.5,.35],'前台櫃台');add('sofa',x+1,y+3,3,1,[.5,.45,.65],'等候沙發');add('chair',x+5,y+3,1,1,[.3,.4,.5],'單椅');add('shelf',x,y,1,2,[.45,.32,.2],'展示櫃');add('plant',x+w-1,y+h-1,1,1,[.22,.5,.3],'植物')}
+ else{const desks=Math.max(1,Math.min(3,Math.floor(w/3)));
+   for(let r=0;r<2;r++)for(let i=0;i<desks;i++){add('desk',x+1+i*3,y+1+r*3,2,1,[.55,.4,.26],'辦公桌');add('chair',x+1+i*3,y+2+r*3,1,1,[.25,.3,.45],'辦公椅')}
+   add('shelf',x,y,1,2,[.45,.32,.2],'文件櫃');add('whiteboard',x+w-1,y+1,1,2,[.92,.95,.97],'白板');add('plant',x+w-1,y+h-1,1,1,[.22,.5,.3],'植物')}
  return out}
 function buildMap(viewName){
  const rooms=ROOMDEF[viewName]||ROOMDEF['1F'];
@@ -1324,8 +1325,7 @@ function buildMap(viewName){
  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
    const room=rooms.find(r=>x>=r[1]&&x<r[1]+r[3]&&y>=r[2]&&y<r[2]+r[4]);
    tiles.push({x,y,mat:room?room[5]:'wood',room:room?room[0]:''})}
- rooms.forEach(r=>furnFor(r).forEach(f=>{furn.push(f);
-   for(let yy=f.y;yy<f.y+f.h;yy++)for(let xx=f.x;xx<f.x+f.w;xx++)blocked.add(xx+','+yy)}));
+ rooms.forEach(r=>furnFor(r).forEach(f=>furn.push(f)));
  // interior walls: edges between different rooms; median shared edge = door
  const walls=new Set(),edges={};
  const roomAt=(x,y)=>{const t=tiles[y*GW+x];return t?t.room:''};
@@ -1334,9 +1334,16 @@ function buildMap(viewName){
      (edges[k]=edges[k]||[]).push(x+','+y+','+(x+1)+','+y)}
    if(y+1<GH&&roomAt(x,y)!==roomAt(x,y+1)){const k=[roomAt(x,y),roomAt(x,y+1)].sort().join('|');
      (edges[k]=edges[k]||[]).push(x+','+y+','+x+','+(y+1))}}
+ const doorTiles=new Set();
  Object.values(edges).forEach(list=>{const door=list[Math.floor(list.length/2)];
+   door.split(',').map(Number).forEach((v,i,a)=>{if(i%2===0)doorTiles.add(v+','+a[i+1])});
    list.forEach(e=>{if(e!==door)walls.add(e)})});
- return{rooms,tiles,furn,blocked,walls}}
+ // keep doorways clear; chairs/plants/whiteboards are decor (non-blocking)
+ const kept=furn.filter(f=>{for(let yy=f.y;yy<f.y+f.h;yy++)for(let xx=f.x;xx<f.x+f.w;xx++)
+   if(doorTiles.has(xx+','+yy))return false;return true});
+ kept.forEach(f=>{if(/chair|plant|whiteboard/.test(f.type))return;
+   for(let yy=f.y;yy<f.y+f.h;yy++)for(let xx=f.x;xx<f.x+f.w;xx++)blocked.add(xx+','+yy)});
+ return{rooms,tiles,furn:kept,blocked,walls}}
 const MAPS={};Object.keys(ROOMDEF).forEach(k=>MAPS[k]=buildMap(k));
 // A* on tile grid, 4-dir, avoids furniture; walls handled by room-border
 // crossing check: cannot cross a wall edge except through door gaps.
@@ -1365,7 +1372,7 @@ function astar(map,sx,sy,tx,ty){
    seen.set(key,node);open.push(node)}}
  return[]}
 // iso projection into world units (stage 1000 x H)
-function origin(){return[322,150]} // map diamond x 58..762, y 150..1270 in 820x1340 world
+function origin(){return[286,250]} // map diamond x -62..866 (corners bleed), y 250..1146 in 820x1340 world
 function iso(x,y,z){const[ox,oy]=origin();return[ox+(x-y)*TW,oy+(x+y)*TH-(z||0)]}
 function isoInv(wx,wy){const[ox,oy]=origin();const a=(wx-ox)/TW,b=(wy-oy)/TH;return[(a+b)/2,(b-a)/2]}
 // WebGL renderer: batched colored triangles + textured sprite quads
@@ -1615,7 +1622,7 @@ function placeLabels(){ents.forEach(e=>{if(!e.el)return;
  let p;
  if(view==='hq'){const fi=['6F','5F','4F','3F','2F','1F'].indexOf(e.floor||'1F');
    p=[250+((e.x*7+e.y*13)%340),1380-800*1.47+(800*1.47)*([.285,.405,.525,.645,.775,.905][fi]||.9)-62]}
- else p=iso(e.x+.5,e.y+.5,108);
+ else p=iso(e.x+.5,e.y+.5,128);
  e.el.style.left=p[0]+'px';e.el.style.top=p[1]+'px';
  e.el.style.zIndex=60+Math.round(e.x+e.y)})}
 // click ground/furniture -> pathfind
@@ -1704,7 +1711,13 @@ function frame(ts){requestAnimationFrame(frame);
 
 function drawBackdrop(t){/* no city/moon filler: scene itself is full-bleed */}
 function drawMap(map,t){
- // snow ground slab under the building, extends to frame edges
+ // full-frame snowy ground environment: no empty dark sides around diamond
+ verts=[];
+ quad([0,0],[820,0],[820,1340],[0,1340],[.13,.20,.36,1]);
+ quad([0,980],[820,760],[820,1340],[0,1340],[.16,.24,.42,1]);
+ flush(0);
+ [[70,300,'pine',110],[750,340,'pine',110],[60,760,'lamp',54],[765,800,'lamp',54],
+  [90,1120,'bench',110],[730,1160,'pine',120],[410,120,'lamp',48]].forEach(([x,y,n,w])=>drawSprite(n,x,y,w));
  verts=[];
  quad(iso(-1.6,-1.6),iso(21.6,-1.6),iso(21.6,13.6),iso(-1.6,13.6),[.20,.30,.48,1]);
  quad(iso(-1.6,13.6),iso(21.6,13.6),[iso(21.6,13.6)[0],iso(21.6,13.6)[1]+26],[iso(-1.6,13.6)[0],iso(-1.6,13.6)[1]+26],[.13,.20,.36,1]);
@@ -1752,13 +1765,16 @@ function drawMap(map,t){
  // furniture, decor and people y-sorted by foot position (x+y):
  // whoever stands in front (larger foot sum) is drawn last, never covered.
  const items=[];
- map.rooms.forEach(r=>{if(/洗手|淋浴|洗衣|健身|蔬果|肉品|飲料|日用品|收銀/.test(r[0]))return;
-   items.push({k:'d',d:r[1]+.7+r[2]+r[4]-.7,x:r[1]+.7,y:r[2]+r[4]-.7})});
+ map.rooms.forEach(r=>{if(/洗手|淋浴|洗衣|蔬果|肉品|飲料|日用品|收銀/.test(r[0]))return;
+   items.push({k:'d',d:r[1]+.7+r[2]+r[4]-.7,x:r[1]+.7,y:r[2]+r[4]-.7});
+   items.push({k:'d',d:r[1]+r[3]-.7+r[2]+.7,x:r[1]+r[3]-.7,y:r[2]+.7});
+   items.push({k:'l',d:r[1]+r[3]/2+r[2]+r[4]-.5,x:r[1]+r[3]/2,y:r[2]+r[4]-.5})});
  map.furn.forEach(f=>items.push({k:'f',d:f.x+f.y+f.w+f.h,f}));
  ents.forEach(e=>items.push({k:'e',d:e.x+e.y+1.02,e}));
  items.sort((a,b)=>a.d-b.d);
  items.forEach(it=>{if(it.k==='f')drawFurn(it.f,t);
-   else if(it.k==='d'){const p=iso(it.x,it.y,0);drawSprite('plant',p[0],p[1]+6,52)}
+   else if(it.k==='d'){const p=iso(it.x,it.y,0);drawSprite('plant',p[0],p[1]+6,64)}
+   else if(it.k==='l'){const p=iso(it.x,it.y,0);drawSprite('lamp',p[0],p[1]+6,44)}
    else drawPerson(it.e,t)});
  // warm lamp glows per room
  verts=[];
@@ -1769,7 +1785,7 @@ function drawMap(map,t){
 }
 function drawPerson(e,t){
  const p=iso(e.x+.5,e.y+.5,0);
- const h=e.lead?96:84,w=h*.52;
+ const h=e.lead?114:100,w=h*.52;
  const bob=e.walking?Math.abs(Math.sin(t*11+e.bob))*6:Math.sin(t*1.8+e.bob)*1.4;
  const squash=e.sitting?.86:1;
  verts=[];
@@ -1806,6 +1822,11 @@ function drawHQ(t){
    flush(1,tx)});
 }
 function drawPark(t){
+ verts=[];
+ quad([0,0],[820,0],[820,1340],[0,1340],[.72,.79,.90,1]);
+ quad([0,1020],[820,820],[820,1340],[0,1340],[.66,.74,.87,1]);
+ flush(0);
+ [[70,280,'pine',120],[750,320,'pine',120],[80,1180,'lamp',56],[740,1200,'bench',110]].forEach(([x,y,n,w])=>drawSprite(n,x,y,w));
  verts=[];
  quad(iso(-1.6,-1.6),iso(21.6,-1.6),iso(21.6,13.6),iso(-1.6,13.6),[.78,.84,.94,1]);
  flush(0);
