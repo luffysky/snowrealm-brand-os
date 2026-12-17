@@ -55,6 +55,18 @@
 input,select{width:100%;background:#0f1e35;color:#fff;border:1px solid #2c4a73;border-radius:10px;padding:11px;margin:6px 0}
 .add{width:100%;background:#f5b921;color:#231a02;font-weight:700;border:0;border-radius:999px;padding:12px;cursor:pointer}
 .x{position:absolute;top:18px;right:16px}
+
+.bubble{position:absolute;transform:translate(-50%,-130%);background:#fff;color:#16263f;
+ font-size:12px;font-weight:600;padding:6px 11px;border-radius:14px;white-space:nowrap;z-index:6;
+ box-shadow:0 4px 14px rgba(0,0,0,.35);display:none}
+.bubble:after{content:'';position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);
+ border:6px solid transparent;border-top-color:#fff;border-bottom:0}
+.emp{transition:left 2.4s ease-in-out,top 2.4s ease-in-out}
+.screen{background:#0b1626;border:1px solid #2c4a73;border-radius:14px;padding:13px;margin-top:11px}
+.screen .bar2{display:flex;gap:6px;margin-bottom:9px}
+.screen .bar2 i{width:10px;height:10px;border-radius:50%;background:#35527a}
+.screen p{margin:0;font-size:13px;line-height:1.65;opacity:.92;white-space:pre-line}
+.screen .tag{color:#8fd0ff;font-size:11px;letter-spacing:1px}
 </style></head><body>
 <div id="stage"><div id="world"><img class="bg" id="bg"></div></div>
 <div class="top"><button class="round" id="menuBtn"><svg
@@ -197,6 +209,43 @@ let extra=1;
 document.getElementById('zin').onclick=()=>{extra=Math.min(extra*1.25,2.6);
  world.style.transform+=' scale(1.25)';};
 document.getElementById('zout').onclick=()=>setView('整棟');
+
+// idle wander + chat bubbles (local only, no AI calls)
+const lines={lin:'這份我批准，照做。',xiaoyan:'進度我看一下。',heng:'曝光還是成交？先定這個。',
+ kui:'茶水間有新零食。',mo:'來源呢？查證日期呢？',gao:'定位先站穩，再談創意。',
+ qing:'這句還不夠好，再想想。',tang:'這梗會紅，先存下來。',leo:'先看 CPA，再談感覺。',
+ bai:'AI 看不到的頁面等於不存在。',suan:'月報只給一個下一步。',gu:'這裡退回，改完再來。'};
+const screens={lin:'[董事長室・模擬畫面]\n待簽：品牌健檢報價\n狀態：等我批准',
+ xiaoyan:'[執行長平板・模擬畫面]\n今日進度：任務推進中\n大陸市場：等上架回報',
+ heng:'[總指揮台・模擬畫面]\n派工佇列：3 件進行中\n瓶頸：待批准 1 件',
+ kui:'[前台・模擬畫面]\n新詢盤：待回覆\n客戶資料已建檔',
+ mo:'[研究員螢幕・模擬畫面]\n競品來源：公開頁面\n查證日期：今日',
+ gao:'[策略白板・模擬畫面]\n定位：行銷核心引擎\nTA：三客群配方',
+ qing:'[文案稿・模擬畫面]\n標題草案 v3\n刪除廣告腔中…',
+ tang:'[社群手機・模擬畫面]\n趨勢追蹤中\n第一週內容排程完成',
+ leo:'[廣告後台・模擬畫面]\nCPA / CTR / ROAS\n數據貼回判讀中',
+ bai:'[GEO 檢測・模擬畫面]\nAI 可見度稽核\nrobots / llms.txt 檢查',
+ suan:'[數據月報・模擬畫面]\n漏斗逐層檢查\n下一步：補行動入口',
+ gu:'[品管紅筆・模擬畫面]\n退件原因已標註\n改完再送審'};
+document.querySelectorAll('.emp').forEach((el,i)=>{
+ const e=D.emp[i];const b=document.createElement('div');b.className='bubble';
+ b.textContent=lines[e[0]];el.appendChild(b);el._bubble=b;el._home=[e[5],e[6]];});
+setInterval(()=>{document.querySelectorAll('.emp').forEach(el=>{
+ if(Math.random()<.45){const[hx,hy]=el._home;
+  el.style.left=(hx+(Math.random()*6-3))+'%';
+  el.style.top=(hy+(Math.random()*2.4-1.2))+'%';}});},4200);
+setInterval(()=>{const els=[...document.querySelectorAll('.emp')];
+ els.forEach(el=>el._bubble.style.display='none');
+ const pick=els[Math.floor(Math.random()*els.length)];
+ pick._bubble.style.display='block';
+ setTimeout(()=>pick._bubble.style.display='none',3400);},5200);
+// L4 person detail with simulated screen
+document.querySelectorAll('.emp').forEach((el,i)=>{const e=D.emp[i];
+ el.onclick=ev=>{ev.stopPropagation();detail.style.display='block';
+  detail.innerHTML='<b>'+e[1]+'</b><span>'+e[2]+'・'+e[3]+'・'+e[4]+'・L4 個人</span><p>'+e[8]+'</p>'+
+  '<div class="screen"><div class="bar2"><i></i><i></i><i></i></div>'+
+  '<div class="tag">模擬畫面（本機組裝，非即時後台）</div><p>'+screens[e[0]]+'</p></div>';};});
+
 // drawer / backend
 const drawer=document.getElementById('drawer');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -359,7 +408,7 @@ const pages={
   '<p class="note">雪幣是公司內部虛擬貨幣，不可兌換真實金錢、不可轉讓、不可提現。</p>',
  tasks:()=>'<h2>任務看板・派工</h2>'+tasks.map((t,i)=>'<div class="card"><b>'+esc(t.t)+'</b><span>'+esc(t.who)+'・'+esc(t.s)+'</span><br><button onclick="advance('+i+')">推進狀態</button></div>').join('')+
   '<input id="nt" placeholder="新任務"><select id="nw">'+D.emp.slice(2).map(e=>'<option>'+e[1]+'</option>').join('')+'</select><button class="add" onclick="addTask()">派工</button>',
- approve:()=>'<h2>待董事長批准</h2>'+(tasks.filter(t=>t.s==='待批准').map(t=>'<div class="card"><b>'+esc(t.t)+'</b><span>'+esc(t.who)+'</span><p>報價／發布／預算須董事長批准後執行。</p></div>').join('')||'<div class="card"><p>目前沒有待批准項目。</p></div>'),
+ approve:()=>'<h2>待董事長批准</h2>'+(tasks.filter(t=>t.s==='待批准').map(t=>'<div class="card"><b>'+esc(t.t)+'</b><span>'+esc(t.who)+'</span><p>報價／發布／預算須董事長批准後執行。</p><button onclick="decide(\''+esc(t.t)+'\',true)">批准</button> <button onclick="decide(\''+esc(t.t)+'\',false)">退回</button></div>').join('')||'<div class="card"><p>目前沒有待批准項目。</p></div>'),
  profile:()=>'<h2>brand-profile・月報</h2><div class="card"><b>造界所 / SnowRealm</b><p>定位：一整套行銷核心引擎，先生成再優化。<br>客群：個人品牌顧問、新創電商、傳統產業二代。<br>入口產品：品牌健檢。<br>月報：只給一個下一步，不保證成效。</p></div>',
  rules:()=>'<h2>公司規章</h2><div class="card"><p>目的優先：先問曝光還是成交。<br>證據優先：無來源標未查證。<br>批准閘門：報價、合約、付款、對外發布、預算須董事長批准。<br>資料本機：客戶資料不回傳、無遙測。<br>摸魚條款：當日工作完成，茶水間與天台不處罰，閒聊產出的好點子有獎。</p></div>',
  coins:()=>'<h2>雪幣薪資</h2>'+Object.entries(coins).sort((a,b)=>b[1]-a[1]).map(([n,c])=>'<div class="card"><b>'+n+'</b><span>'+c.toLocaleString()+' 雪幣</span></div>').join('')+'<p class="note">不可兌換真錢、不可轉讓、不可提領。季末餘額減半，防囤積。</p>'};
@@ -378,6 +427,7 @@ window.page=p=>{drawer.innerHTML='<button class="round x" onclick="drawer.classL
   <path d="M18 6 6 18" />
   <path d="m6 6 12 12" />
 </svg></button>'+pages[p]();drawer.scrollTop=0;};
+window.decide=(title,ok)=>{const t=tasks.find(x=>x.t===title);if(t)t.s=ok?'完成':'進行中';store.set('bo-tasks',tasks);page('approve');};
 window.advance=i=>{const o=['待處理','進行中','待批准','完成'];
  tasks[i].s=o[Math.min(o.indexOf(tasks[i].s)+1,3)];store.set('bo-tasks',tasks);page('tasks');};
 window.addTask=()=>{const t=document.getElementById('nt').value.trim();if(!t)return;
