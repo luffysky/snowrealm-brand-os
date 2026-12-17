@@ -1,7 +1,8 @@
 import { neon } from '@neondatabase/serverless';
 import { timingSafeEqual } from 'node:crypto';
 const STAGES=['收案','研究','策略','生成','品管','分發','成交','月報複測'];
-const STATUS=['待辦','待處理','待命','進行中','待批准','完成'];
+const STATUS=['待辦','待處理','待命','進行中','待批准','完成','錯誤'];
+const EVENTS=['派工','推進','批准','退回','完成','刪除','狀態變更','錯誤'];
 const MAX_TASKS=500;
 function isAdmin(req){const expected=process.env.ADMIN_TOKEN;
  if(!expected)return null;const a=Buffer.from(String(req.headers['x-admin-token']||''));
@@ -24,6 +25,9 @@ async function db(){const url=process.env.DATABASE_URL||process.env.POSTGRES_URL
  await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS purpose TEXT DEFAULT '成交'`;
  await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS deliver TEXT DEFAULT '—'`;
  await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS need_approval BOOLEAN DEFAULT false`;
+ await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS output TEXT DEFAULT ''`;
+ await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS error_reason TEXT DEFAULT ''`;
+ await sql`CREATE TABLE IF NOT EXISTS bo_events (id SERIAL PRIMARY KEY,task_id INT,task_title TEXT,who TEXT,type TEXT NOT NULL,detail TEXT DEFAULT '',created_at TIMESTAMPTZ DEFAULT now())`;
  await sql`CREATE TABLE IF NOT EXISTS bo_coins (name TEXT PRIMARY KEY,balance INT NOT NULL DEFAULT 0)`;
  await sql`CREATE TABLE IF NOT EXISTS bo_kv (key TEXT PRIMARY KEY,value JSONB NOT NULL)`;
  await sql`DELETE FROM bo_tasks a USING bo_tasks b WHERE a.title=b.title AND a.id>b.id`;
@@ -36,14 +40,16 @@ async function db(){const url=process.env.DATABASE_URL||process.env.POSTGRES_URL
  if(c===0)for(const[name,bal]of Object.entries(seedCoins))
   await sql`INSERT INTO bo_coins(name,balance)VALUES(${name},${bal})`;
  return sql}
-const q=sql=>sql`SELECT title AS t,who,stage,purpose,deliver,status AS s,need_approval AS need FROM bo_tasks ORDER BY id`;
+const q=sql=>sql`SELECT id,title AS t,who,stage,purpose,deliver,status AS s,need_approval AS need,output,error_reason FROM bo_tasks ORDER BY id`;
+const qe=sql=>sql`SELECT id,task_id,task_title,who,type,detail,created_at FROM bo_events ORDER BY id DESC LIMIT 60`;
+async function log(sql,title,who,type,detail){const r=await sql`SELECT id FROM bo_tasks WHERE title=${title} ORDER BY id DESC LIMIT 1`;await sql`INSERT INTO bo_events(task_id,task_title,who,type,detail)VALUES(${r[0]?.id??null},${title},${who||''},${EVENTS.includes(type)?type:'狀態變更'},${String(detail||'').slice(0,300)})`}
 export default async function handler(req,res){
  const sql=await db();
  if(!sql)return res.status(503).json({error:'DATABASE_URL not set'});
  try{
   if(req.method==='GET'){const tasks=await q(sql);
    const rows=await sql`SELECT name,balance FROM bo_coins`;
-   return res.json({tasks,coins:Object.fromEntries(rows.map(r=>[r.name,r.balance])),source:'neon'})}
+   return res.json({tasks,events:await qe(sql),coins:Object.fromEntries(rows.map(r=>[r.name,r.balance])),source:'neon',serverTime:new Date().toISOString()})}
   if(req.method==='POST'){const admin=isAdmin(req);
    if(admin===null)return res.status(503).json({error:'writes disabled: ADMIN_TOKEN not set'});
    if(!admin)return res.status(401).json({error:'unauthorized'});
@@ -51,14 +57,14 @@ export default async function handler(req,res){
    if(b.action==='add'&&title&&b.who){
     const[{n}]=await sql`SELECT count(*)::int AS n FROM bo_tasks`;
     if(n>=MAX_TASKS)return res.status(409).json({error:'task limit reached'});
-    await sql`INSERT INTO bo_tasks(title,who,stage,purpose,deliver,status,need_approval)VALUES(${title},${String(b.who).slice(0,40)},${STAGES.includes(b.stage)?b.stage:'收案'},${b.purpose==='曝光'?'曝光':'成交'},${String(b.deliver||'—').slice(0,200)},${STATUS.includes(b.s)?b.s:'進行中'},${!!b.need})`;
+    await sql`INSERT INTO bo_tasks(title,who,stage,purpose,deliver,status,need_approval)VALUES(${title},${String(b.who).slice(0,40)},${STAGES.includes(b.stage)?b.stage:'收案'},${b.purpose==='曝光'?'曝光':'成交'},${String(b.deliver||'—').slice(0,200)},${STATUS.includes(b.s)?b.s:'進行中'},${!!b.need})`;await log(sql,title,b.who,'派工',b.stage||'');
    }else if(b.action==='update'&&title){
-    await sql`UPDATE bo_tasks SET stage=${STAGES.includes(b.stage)?b.stage:'收案'},status=${STATUS.includes(b.status)?b.status:'進行中'},need_approval=${!!b.need} WHERE title=${title}`;
+    await sql`UPDATE bo_tasks SET stage=${STAGES.includes(b.stage)?b.stage:'收案'},status=${STATUS.includes(b.status)?b.status:'進行中'},need_approval=${!!b.need},output=${String(b.output||'').slice(0,500)},error_reason=${String(b.error_reason||'').slice(0,300)} WHERE title=${title}`;await log(sql,title,b.who,b.eventType||(b.status==='完成'?'完成':'推進'),(b.stage||'')+' '+(b.status||''));
    }else if(b.action==='delete'&&title){
-    await sql`DELETE FROM bo_tasks WHERE title=${title}`;
+    await log(sql,title,b.who,'刪除','');await sql`DELETE FROM bo_tasks WHERE title=${title}`;
    }else if(b.action==='status'&&title&&STATUS.includes(b.status)){
-    await sql`UPDATE bo_tasks SET status=${b.status} WHERE title=${title}`;
+    await sql`UPDATE bo_tasks SET status=${b.status},error_reason=${String(b.error_reason||'').slice(0,300)} WHERE title=${title}`;await log(sql,title,b.who,b.status==='錯誤'?'錯誤':'狀態變更',b.error_reason||b.status);
    }else return res.status(400).json({error:'bad action'});
-   return res.json({tasks:await q(sql),source:'neon'})}
+   return res.json({tasks:await q(sql),events:await qe(sql),source:'neon',serverTime:new Date().toISOString()})}
   return res.status(405).json({error:'method not allowed'});
  }catch(e){return res.status(500).json({error:'internal error'})}}

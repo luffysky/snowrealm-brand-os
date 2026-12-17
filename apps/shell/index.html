@@ -62,12 +62,17 @@ input,select{width:100%;padding:14px;border-radius:14px;border:1px solid #35527a
 .rank{display:flex;align-items:center;gap:14px}.rank .no{color:#f7b733;font-size:22px;font-weight:900;width:26px}
 .rank .bal{margin-left:auto;color:#f7b733;font-size:24px;font-weight:900}
 .ghost-emp{opacity:.45;filter:blur(.4px)}
+.conn{position:absolute;top:calc(env(safe-area-inset-top) + 72px);left:10px;z-index:20;background:rgba(8,20,38,.72);border:1px solid rgba(255,255,255,.25);padding:4px 10px;border-radius:999px;font-weight:700;font-size:12px;color:#fff;cursor:pointer}
+.conn.ok{border-color:#2fd4c4}.conn.bad{border-color:#ff5964}
+body.anim-reduced .emp img,body.anim-reduced .prop{animation-duration:6s}
+body.anim-paused .emp img,body.anim-paused .prop{animation:none}
+.ev{font-size:13px;opacity:.88;line-height:1.6}.st{font-weight:900}
 </style></head><body>
 <div id="scene"><div id="world"><div id="stage"><img id="bg" alt=""><div id="shade"></div><div id="layer"></div></div></div>
 <canvas id="weather"></canvas><div class="fog" id="fog"></div>
 <div class="top"><button class="round" id="menuBtn" aria-label="選單"></button>
 <div class="crumb"><span id="crumbA">園區</span><span>›</span><span class="pill" id="crumbB">總部</span><span class="lv" id="crumbC">L1・約30m</span></div></div>
-<div class="wx" id="wx">雪・-2°C 台北</div>
+<button class="conn" id="conn" onclick="loadState()">demo・連線中</button><div class="wx" id="wx">雪・-2°C 台北</div>
 <div class="zoom"><button class="round" id="zin">+</button><button class="round" id="zout">−</button></div>
 <div class="tabs" id="tabs"></div><div id="detail"></div></div>
 <aside id="drawer"></aside>
@@ -127,7 +132,11 @@ let tasks=store.get('bo-tasks2',null)||[
  {t:'廣告漏斗數據判讀',who:'Leo',stage:'成交',purpose:'成交',deliver:'CPA／ROAS 判讀＋下一步',s:'待命',need:false},
  {t:'數據月報與下一步建議',who:'阿算',stage:'月報複測',purpose:'成交',deliver:'月報＋一個下一步',s:'待命',need:false}];
 let coins=store.get('bo-coins',{'恆哥':20000,'顧姐':20000,'高老師':16000,'葵葵':12000,'阿默':12000,'青青':12000,'Leo':12000,'阿算':12000,'糖糖':8000,'小白':8000});
-let view='hq',weatherMode='雪',quantum=false;
+let view='hq',weatherMode='雪',quantum=false,events=[],connState='demo',lastSync=null,taskFilter='all',animMode=store.get('bo-anim','normal');
+const STATE_LABEL={idle:'閒置',queued:'排隊中',working:'工作中',review:'待審核',done:'已完成',error:'錯誤'};
+function taskState(t){if(!t)return'idle';if(t.s==='錯誤')return'error';if(t.s==='完成')return'done';if(t.s==='待批准'||t.need)return'review';if(t.s==='進行中')return'working';return'queued'}
+function stateOf(e){const ts=tasks.filter(t=>t.who===e[1]);const order=['error','review','working','queued','done'];for(const st of order)if(ts.some(t=>taskState(t)===st))return st;return'idle'}
+function currentTask(e){const ts=tasks.filter(t=>t.who===e[1]);return ts.find(t=>taskState(t)===stateOf(e))||ts[0]}
 const bg=document.getElementById('bg'),layer=document.getElementById('layer'),world=document.getElementById('world'),stage=document.getElementById('stage'),
  detail=document.getElementById('detail'),drawer=document.getElementById('drawer');
 const empEls={};
@@ -137,7 +146,7 @@ function empEl(e,big){
  d.innerHTML='<div class="bubble"></div><img src="'+A[e[0]]+'" alt=""><span class="nm" style="border-color:'+e[7]+'"><span style="color:'+e[7]+'">●</span> '+esc(e[1])+(big?'・'+esc(statusOf(e)):'')+'</span>';
  d.onclick=ev=>{ev.stopPropagation();showPerson(e)};
  return d}
-function statusOf(e){const t=tasks.find(t=>t.who===e[1]&&t.s==='進行中');return t?'工作中':(e[0]==='tang'?'摸魚中':'待命')}
+function statusOf(e){return STATE_LABEL[stateOf(e)]}
 function say(id,text){const el=empEls[id];if(!el)return;const b=el.querySelector('.bubble');
  b.textContent=text;b.style.display='block';setTimeout(()=>b.style.display='none',3200)}
 const BUILDINGS=[['SnowRealm 學院','施工中',270,450],['數據中心','',700,300],['遊戲街機館','',880,540],
@@ -198,14 +207,14 @@ function render(){fitStage();
   h.innerHTML='Brand OS 總部大樓・點入';h.onclick=()=>{view='hq';cam.zoom=1;render()};layer.appendChild(h);return}
  if(view==='hq'){bg.src=A.hq;;crumb('園區','總部','L1・約30m');
   EMP.forEach(e=>{const el=empEl(e);empEls[e[0]]=el;layer.appendChild(el)});
-  addProps();addBall();layoutNameplates();return}
+  addProps();addBall();placeByState();return}
  // floor closeup
  bg.src=A[{'1F':'f1','2F':'f2','3F':'f3','RF':'frf'}[view]]||A.room;;crumb('園區 › 總部',view,'L2・約15m');
  const here=EMP.filter(e=>e[4]===view);
  here.forEach(e=>{const s=SPOT[e[0]]||[50,66,.85];const c=[...e];c[5]=s[0];c[6]=s[1];
   const el=empEl(c,true);el.style.setProperty('--s',s[2]);
   el.style.zIndex=8+Math.round(s[1]/8);empEls[e[0]]=el;layer.appendChild(el)});
- addProps(true);addBall();layoutNameplates();
+ addProps(true);addBall();placeByState();
 }
 function say2(text){detail.style.display='block';
  detail.innerHTML='<p>'+esc(text)+'</p><button class="btn ghost" onclick="detail.style.display=\'none\'">關閉</button>'}
@@ -252,32 +261,39 @@ function addBall(){const b=document.createElement('div');b.id='ball';
    if(py>floorY){py=floorY;vy*=-.55;vx*=.8}if(px<40||px>940)vx*=-.7;
    put();if(Math.abs(vy)>.6||py<floorY)requestAnimationFrame(step)};
   requestAnimationFrame(step)}}
+function fmtTime(v){try{return new Date(v).toLocaleString('zh-TW',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
+function eventList(filter){const list=events.filter(filter).slice(0,6);
+ return list.length?list.map(ev=>'<div class="ev">#'+esc(ev.id)+'・'+esc(fmtTime(ev.created_at))+'・'+esc(ev.type)+'・任務#'+esc(ev.task_id??'—')+' '+esc(ev.task_title||'')+(ev.detail?'（'+esc(ev.detail)+'）':'')+'</div>').join(''):'<div class="ev">尚無事件紀錄</div>'}
 function showPerson(e){detail.style.display='block';
- const t=tasks.find(t=>t.who===e[1]);
+ const t=currentTask(e),st=stateOf(e);
  detail.innerHTML='<div class="row"><img src="'+A[e[0]]+'" style="height:96px"><div><h3>'+esc(e[1])+
- '・'+esc(e[2])+'</h3><p>'+esc(e[3])+'・'+esc(e[4])+'・'+esc(statusOf(e))+'</p></div></div><p>'+esc(e[8])+'</p>'+
+ '・'+esc(e[2])+'</h3><p>'+esc(e[3])+'・'+esc(e[4])+'・<span class="st">'+esc(STATE_LABEL[st])+'（'+st+'）</span></p></div></div><p>'+esc(e[8])+'</p>'+
  (e[0]==='lin'||e[0]==='xiaoyan'?'<p>決策點：象徵榮譽，不領雪幣薪資。</p>':'')+
- '<div class="screen"><span class="tag">模擬畫面（本機組裝）</span>\n'+
- esc(t?('目前任務：'+t.t+'\n階段：'+t.stage+'・目的：'+t.purpose+'\n交付：'+t.deliver):'目前無任務，閒置中。')+
- '</div><p><button class="btn ghost" onclick="detail.style.display=\'none\'">關閉</button></p>'}
-// walking inside floor bounds + elevator
-setInterval(()=>{if(view!=='hq'&&!FLOORS[view])return;
- const pool=view==='hq'?EMP:EMP.filter(e=>e[4]===view);
- const e=pool[Math.floor(Math.random()*pool.length)];
- const el=empEls[e[0]];if(!el)return;
- if(view!=='hq'){const spots=EMP.filter(e=>e[4]===view).map(e=>SPOT[e[0]]).filter(Boolean);let s,tries=0;
-  do{s=spots[Math.floor(Math.random()*spots.length)];tries++}while(tries<12&&Object.values(empEls).some(o=>o!==el&&Math.abs(parseFloat(o.style.left)-s[0])<150&&Math.abs(parseFloat(o.style.top)-s[1])<160));
-  el.style.left=s[0]+'px';el.style.top=s[1]+'px';el.style.setProperty('--s',s[2]);setTimeout(layoutNameplates,2700);
-  el.style.zIndex=8+Math.round(s[1]/8);if(Math.random()<.3)say(e[0],e[9]);return}
- if(Math.random()<.16){ // elevator trip
-  el.style.left=ELEVATOR_X+'px';setTimeout(()=>{el.style.opacity=0;
-   setTimeout(()=>{const fl=['1F','2F','3F','RF'][Math.floor(Math.random()*4)];
-    e[4]=fl;el.style.top=FLOORS[fl].y+'px';el.style.opacity=1;
-    el.style.left=(FLOORS[fl].x[0]+Math.random()*(FLOORS[fl].x[1]-FLOORS[fl].x[0]))+'px';renderTabsOnly()},700)},2600);return}
- const f=FLOORS[e[4]];let tx,tries=0;do{tx=f.x[0]+Math.random()*(f.x[1]-f.x[0]);tries++}while(tries<10&&Object.values(empEls).some(o=>o!==el&&Math.abs(parseFloat(o.style.left)-tx)<115&&Math.abs(parseFloat(o.style.top)-f.y)<60));el.style.left=tx+'px';
- el.style.top=f.y+'px';setTimeout(layoutNameplates,2700);if(Math.random()<.35)say(e[0],e[9])},3400);
+ '<div class="screen"><span class="tag">目前任務（'+(connState==='connected'?'Neon connected':'demo 本機資料')+'）</span>\n'+
+ esc(t?('任務#'+(t.id??'—')+'：'+t.t+'\n階段：'+t.stage+'・目的：'+t.purpose+'・狀態：'+t.s+'\n交付：'+t.deliver+(t.output?'\n輸出摘要：'+t.output:'')+(t.error_reason?'\n錯誤原因：'+t.error_reason:'')):'目前無任務，閒置中。')+
+ '</div><h3 style="margin-top:12px">最近事件</h3>'+eventList(ev=>ev.who===e[1])+
+ '<p><button class="btn ghost" onclick="detail.style.display=\'none\'">關閉</button></p>'}
+// Position is driven by task state machine, never random-while-working:
+// working=at desk, queued=near desk, review=before QC/chairman, idle=coffee area, error/done=stay.
+const COFFEE={'1F':[650,910],'2F':[620,720],'3F':[620,505],'RF':[560,340]};
+function anchorFor(e){const st=stateOf(e);
+ if(view!=='hq'){const spot=SPOT[e[0]]||[500,900,.85];
+  if(st==='idle'||st==='done')return[300,spot[1],spot[2]];
+  if(st==='review')return[700,spot[1],spot[2]];
+  return spot}
+ if(st==='idle'||st==='done'){const c=COFFEE[e[4]]||[650,910];return[c[0]+(e[5]%40)-20,c[1]]}
+ if(st==='review')return e[4]==='3F'?[560,505]:[660,FLOORS[e[4]].y];
+ if(st==='queued')return[e[5]+36,e[6]];
+ return[e[5],e[6]]}
+function placeByState(){if(view==='park')return;
+ EMP.forEach(e=>{const el=empEls[e[0]];if(!el)return;const a=anchorFor(e);
+  el.style.left=a[0]+'px';el.style.top=a[1]+'px';
+  if(a[2])el.style.setProperty('--s',a[2])});setTimeout(layoutNameplates,400)}
+setInterval(()=>{if(animMode==='paused')return;placeByState();
+ if(Math.random()<.4){const idle=EMP.filter(e=>stateOf(e)==='idle');
+  if(idle.length){const e=idle[Math.floor(Math.random()*idle.length)];say(e[0],e[9])}}},3400);
 function renderTabsOnly(){const keep=view;render();view=keep}
-setInterval(()=>{const e=EMP[Math.floor(Math.random()*EMP.length)];say(e[0],e[9])},7000);
+setInterval(()=>{if(animMode==='paused')return;const e=EMP[Math.floor(Math.random()*EMP.length)];say(e[0],e[9])},7000);
 // pinch + drag: camera transform only, world positions untouched
 (()=>{const pts=new Map();let d0=0,z0=1;
  const sc=document.getElementById('scene');
@@ -313,26 +329,35 @@ setWeather('雪');
 // backend sync
 function token(){let t=sessionStorage.getItem('bo-admin');
  if(!t){t=prompt('管理員密碼（派工／推進／批准需要）')||'';if(t)sessionStorage.setItem('bo-admin',t)}return t}
+function setConn(ok){connState=ok?'connected':'demo';lastSync=ok?new Date():lastSync;
+ const el=document.getElementById('conn');if(!el)return;
+ el.className='conn '+(ok?'ok':'bad');
+ el.textContent=ok?('connected・'+lastSync.toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})):('demo・連線失敗，點我重試')}
+async function loadState(){try{const r=await fetch('/api/state');if(!r.ok)throw 0;const d=await r.json();
+ if(d.tasks){tasks=d.tasks;store.set('bo-tasks2',tasks)}
+ if(d.events)events=d.events;
+ if(d.coins){coins=d.coins;store.set('bo-coins',coins)}
+ setConn(true);render()}catch(e){setConn(false)}}
 async function apiPost(body){try{const r=await fetch('/api/state',{method:'POST',
  headers:{'Content-Type':'application/json','x-admin-token':token()},body:JSON.stringify(body)});
  if(r.status===401){sessionStorage.removeItem('bo-admin');alert('密碼錯誤，寫入未執行。');return null}
- const d=await r.json();if(d.tasks){tasks=d.tasks;store.set('bo-tasks2',tasks)}return d}catch(e){return null}}
-fetch('/api/state').then(r=>r.ok?r.json():null).then(d=>{
- if(d&&d.tasks&&d.tasks.length){tasks=d.tasks;store.set('bo-tasks2',tasks)}
- if(d&&d.coins){coins=d.coins;store.set('bo-coins',coins)}}).catch(()=>{});
+ const d=await r.json();if(d.tasks){tasks=d.tasks;store.set('bo-tasks2',tasks)}
+ if(d.events)events=d.events;setConn(true);return d}catch(e){setConn(false);return null}}
+loadState();
 // drawer pages
 function head(){const working=tasks.filter(t=>t.s==='進行中').length,
  wait=tasks.filter(t=>t.s==='待批准').length;
  return '<div class="kicker">造界所 × SnowRealm・Brand OS</div><h1>AI 品牌公司<em>運作中</em></h1>'+
- '<div class="sub">'+working+' 位工作中・'+wait+' 件等董事長批准・共 '+tasks.length+' 個任務</div>'+
+  '<div class="sub">'+working+' 位工作中・'+wait+' 件等董事長批准・共 '+tasks.length+' 個任務</div>'+
+ '<div class="sub">模式：'+(connState==='connected'?('connected（Neon）・最後更新 '+(lastSync?lastSync.toLocaleTimeString('zh-TW'):'—')):'demo（本機示範資料，動畫不代表真執行） <button class="btn ghost" onclick="loadState()">重試連線</button>')+'</div>'+
  '<div class="note">展示與操作外殼：未直連廣告／CRM 後台、不保證成效。範例用造界所自己跑一輪，不捏造客戶或營收。報價、對外發布與預算一律等董事長批准。雪幣為虛擬貨幣，不可兌換真實金錢。</div>'}
 function menuCard(icon,title,sub,page){return '<div class="menu-card" onclick="page(\''+page+'\')">'+
  '<div class="ic">'+icon+'</div><div><b>'+title+'</b><span>'+sub+'</span></div></div>'}
 function empOf(name){return EMP.find(e=>e[1]===name)||EMP[3]}
 function taskCard(t,i){const e=empOf(t.who);
- return '<div class="card"><div class="row"><img src="'+A[e[0]]+'"><div class="meta">'+esc(t.who)+
+ return '<div class="card"><div class="row"><img src="'+A[e[0]]+'"><div class="meta">任務#'+esc(t.id??'—')+'・'+esc(t.who)+
  '（'+esc(e[2])+'）・目的：'+esc(t.purpose)+'・<span style="color:#2fd4c4;font-weight:800">'+esc(t.s)+'</span></div></div>'+
- '<p><b>'+esc(t.t)+'</b></p><p class="meta">交付：'+esc(t.deliver)+'</p>'+
+  '<p><b>'+esc(t.t)+'</b></p><p class="meta">交付：'+esc(t.deliver)+'・狀態機：'+esc(STATE_LABEL[taskState(t)])+'（'+taskState(t)+'）</p>'+eventList(ev=>ev.task_title===t.t)+
  '<div class="row"><button class="btn" onclick="advance('+i+')">推進下一階段</button>'+
  '<button class="btn ghost" style="margin-left:auto" onclick="delTask('+i+')">刪除</button></div></div>'}
 const PAGES={
@@ -348,7 +373,8 @@ home:()=>head()+
  ['雪','雨','風','霧','晴'].map(w=>'<button class="'+(weatherMode===w?'on':'')+'" onclick="setWeather(\''+w+'\');page(\'home\')">'+w+'</button>').join('')+
  '</div><p class="meta">量子模式（疊加態／糾纏／薛丁格的貓）</p><div class="seg">'+
  '<button class="'+(quantum?'on':'')+'" onclick="toggleQuantum(true)">開啟</button>'+
- '<button class="'+(!quantum?'on':'')+'" onclick="toggleQuantum(false)">關閉</button></div></div>',
+  '<button class="'+(!quantum?'on':'')+'" onclick="toggleQuantum(false)">關閉</button></div>'+
+ '<p class="meta">動畫</p><div class="seg">'+[['normal','正常'],['reduced','降低'],['paused','暫停']].map(([k,l])=>'<button class="'+(animMode===k?'on':'')+'" onclick="setAnim(\''+k+'\')">'+l+'</button>').join('')+'</div></div>',
 scene:()=>{drawer.classList.remove('open');return ''},
 tasks:()=>head()+'<h2>派工</h2><div class="card"><label>任務名稱</label>'+
  '<input id="nt" placeholder="例如：整理本週詢問並跟進報價">'+
@@ -361,8 +387,10 @@ tasks:()=>head()+'<h2>派工</h2><div class="card"><label>任務名稱</label>'+
  '<label>交付物（選填）</label><input id="nd" placeholder="例如：需求摘要＋報價草稿">'+
  '<label style="font-weight:600"><input type="checkbox" id="nneed" style="width:auto"> 需董事長批准（報價／對外發布／預算）</label>'+
  '<button class="btn" style="width:100%" onclick="addTask()">派工，員工立刻就位</button></div>'+
- '<h2>流程看板</h2><p class="sub">'+STAGES.join(' → ')+'</p>'+
- STAGES.map(st=>{const list=tasks.map((t,i)=>[t,i]).filter(([t])=>t.stage===st);
+  '<h2>流程看板</h2><p class="sub">'+STAGES.join(' → ')+'</p><div class="seg" style="flex-wrap:wrap">'+
+ [['all','全部'],['working','工作中'],['queued','排隊'],['review','待審核'],['done','完成'],['error','錯誤']].map(([k,l])=>'<button class="'+(taskFilter===k?'on':'')+'" onclick="taskFilter=\''+k+'\';page(\'tasks\')">'+l+'</button>').join('')+'</div>'+
+ '<h2>最近事件</h2><div class="card">'+eventList(()=>true)+'</div>'+
+ STAGES.map(st=>{const list=tasks.map((t,i)=>[t,i]).filter(([t])=>t.stage===st&&(taskFilter==='all'||taskState(t)===taskFilter));
   return list.length?'<div class="stage">'+st+'（'+list.length+'）</div>'+
    list.map(([t,i])=>taskCard(t,i)).join(''):''}).join(''),
 approve:()=>{const list=tasks.map((t,i)=>[t,i]).filter(([t])=>t.s==='待批准'||t.need&&t.s!=='完成');
@@ -396,6 +424,8 @@ let purpose='成交';
 window.setPurpose=p=>{purpose=p;pExp.className=p==='曝光'?'on':'';pDeal.className=p==='成交'?'on':''};
 window.page=p=>{drawer.innerHTML='<button class="round" style="float:right" onclick="drawer.classList.remove(\'open\')">'+
  ICON.x+'</button>'+PAGES[p]();drawer.scrollTop=0};
+window.setAnim=m=>{animMode=m;store.set('bo-anim',m);document.body.className=m==='normal'?'':'anim-'+m;page('home')};
+document.body.className=animMode==='normal'?'':'anim-'+animMode;
 window.toggleQuantum=on=>{quantum=on;page('home');
  if(on&&view==='hq'){const e=EMP[7],el=empEls[e[0]];
   if(el){const g=el.cloneNode(true);g.classList.add('ghost-emp');g.style.left=(parseFloat(el.style.left)-260)+'px';
@@ -408,14 +438,15 @@ window.addTask=async()=>{const t=document.getElementById('nt').value.trim();if(!
 window.advance=async i=>{const t=tasks[i],idx=STAGES.indexOf(t.stage);
  if(idx<STAGES.length-1)t.stage=STAGES[idx+1];else t.s='完成';
  if(t.s!=='完成')t.s='進行中';store.set('bo-tasks2',tasks);
- await apiPost({action:'update',title:t.t,stage:t.stage,status:t.s});page('tasks')};
+ await apiPost({action:'update',title:t.t,who:t.who,stage:t.stage,status:t.s,eventType:t.s==='完成'?'完成':'推進'});page('tasks')};
 window.delTask=async i=>{const t=tasks[i];tasks.splice(i,1);store.set('bo-tasks2',tasks);
- await apiPost({action:'delete',title:t.t});page('tasks')};
+ await apiPost({action:'delete',title:t.t,who:t.who});page('tasks')};
 window.decide=async(i,ok)=>{const t=tasks[i];
  if(ok){t.s='進行中';t.need=false}else{t.s='進行中';t.need=false;
   coins[t.who]=Math.max(0,(coins[t.who]||0)-200);store.set('bo-coins',coins)}
  store.set('bo-tasks2',tasks);
- await apiPost({action:'update',title:t.t,stage:t.stage,status:t.s,need:false});page('approve')};
+ await apiPost({action:'update',title:t.t,who:t.who,stage:t.stage,status:t.s,need:false,eventType:ok?'批准':'退回'});page('approve')};
+placeByState();
 menuBtn.onclick=()=>{page('home');drawer.classList.add('open')};
 render();
 </script></body></html>
