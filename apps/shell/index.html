@@ -199,6 +199,7 @@ document.getElementById('zin').onclick=()=>{extra=Math.min(extra*1.25,2.6);
 document.getElementById('zout').onclick=()=>setView('整棟');
 // drawer / backend
 const drawer=document.getElementById('drawer');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},
  set(k,v){localStorage.setItem(k,JSON.stringify(v))}};
 let tasks=store.get('bo-tasks',[
@@ -356,9 +357,9 @@ const pages={
   <circle cx="9" cy="7" r="4" />
 </svg> 員工名冊</h3>'+roster()+
   '<p class="note">雪幣是公司內部虛擬貨幣，不可兌換真實金錢、不可轉讓、不可提現。</p>',
- tasks:()=>'<h2>任務看板・派工</h2>'+tasks.map((t,i)=>'<div class="card"><b>'+t.t+'</b><span>'+t.who+'・'+t.s+'</span><br><button onclick="advance('+i+')">推進狀態</button></div>').join('')+
+ tasks:()=>'<h2>任務看板・派工</h2>'+tasks.map((t,i)=>'<div class="card"><b>'+esc(t.t)+'</b><span>'+esc(t.who)+'・'+esc(t.s)+'</span><br><button onclick="advance('+i+')">推進狀態</button></div>').join('')+
   '<input id="nt" placeholder="新任務"><select id="nw">'+D.emp.slice(2).map(e=>'<option>'+e[1]+'</option>').join('')+'</select><button class="add" onclick="addTask()">派工</button>',
- approve:()=>'<h2>待董事長批准</h2>'+(tasks.filter(t=>t.s==='待批准').map(t=>'<div class="card"><b>'+t.t+'</b><span>'+t.who+'</span><p>報價／發布／預算須董事長批准後執行。</p></div>').join('')||'<div class="card"><p>目前沒有待批准項目。</p></div>'),
+ approve:()=>'<h2>待董事長批准</h2>'+(tasks.filter(t=>t.s==='待批准').map(t=>'<div class="card"><b>'+esc(t.t)+'</b><span>'+esc(t.who)+'</span><p>報價／發布／預算須董事長批准後執行。</p></div>').join('')||'<div class="card"><p>目前沒有待批准項目。</p></div>'),
  profile:()=>'<h2>brand-profile・月報</h2><div class="card"><b>造界所 / SnowRealm</b><p>定位：一整套行銷核心引擎，先生成再優化。<br>客群：個人品牌顧問、新創電商、傳統產業二代。<br>入口產品：品牌健檢。<br>月報：只給一個下一步，不保證成效。</p></div>',
  rules:()=>'<h2>公司規章</h2><div class="card"><p>目的優先：先問曝光還是成交。<br>證據優先：無來源標未查證。<br>批准閘門：報價、合約、付款、對外發布、預算須董事長批准。<br>資料本機：客戶資料不回傳、無遙測。<br>摸魚條款：當日工作完成，茶水間與天台不處罰，閒聊產出的好點子有獎。</p></div>',
  coins:()=>'<h2>雪幣薪資</h2>'+Object.entries(coins).sort((a,b)=>b[1]-a[1]).map(([n,c])=>'<div class="card"><b>'+n+'</b><span>'+c.toLocaleString()+' 雪幣</span></div>').join('')+'<p class="note">不可兌換真錢、不可轉讓、不可提領。季末餘額減半，防囤積。</p>'};
