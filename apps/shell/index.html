@@ -155,7 +155,7 @@ let tasks=store.get('bo-tasks2',null)||[
  {t:'廣告漏斗數據判讀',who:'Leo',stage:'成交',purpose:'成交',deliver:'CPA／ROAS 判讀＋下一步',s:'待命',need:false},
  {t:'數據月報與下一步建議',who:'阿算',stage:'月報複測',purpose:'成交',deliver:'月報＋一個下一步',s:'待命',need:false}];
 let coins=store.get('bo-coins',{'恆哥':20000,'顧姐':20000,'高老師':16000,'葵葵':12000,'阿默':12000,'青青':12000,'Leo':12000,'阿算':12000,'糖糖':8000,'小白':8000});
-let view='hq',weatherMode='雪',quantum=false,events=[],connState='demo',lastSync=null,taskFilter='all',animMode=store.get('bo-anim','normal');
+let view='hq',weatherMode='雪',quantum=false,events=[],connState='demo',lastSync=null,taskFilter='all',animMode=store.get('bo-anim','normal'),aiProviders=null,aiBusy=null;
 const STATE_LABEL={idle:'閒置',queued:'排隊中',working:'工作中',review:'待審核',done:'已完成',error:'錯誤'};
 function taskState(t){if(!t)return'idle';if(t.s==='錯誤')return'error';if(t.s==='完成')return'done';if(t.s==='待批准'||t.need)return'review';if(t.s==='進行中')return'working';return'queued'}
 function stateOf(e){const ts=tasks.filter(t=>t.who===e[1]);const order=['error','review','working','queued','done'];for(const st of order)if(ts.some(t=>taskState(t)===st))return st;return'idle'}
@@ -393,8 +393,11 @@ function empOf(name){return EMP.find(e=>e[1]===name)||EMP[3]}
 function taskCard(t,i){const e=empOf(t.who);
  return '<div class="card"><div class="row"><img src="'+A[e[0]]+'"><div class="meta">任務#'+esc(t.id??'—')+'・'+esc(t.who)+
  '（'+esc(e[2])+'）・目的：'+esc(t.purpose)+'・<span style="color:#2fd4c4;font-weight:800">'+esc(t.s)+'</span></div></div>'+
-  '<p><b>'+esc(t.t)+'</b></p><p class="meta">交付：'+esc(t.deliver)+'・狀態機：'+esc(STATE_LABEL[taskState(t)])+'（'+taskState(t)+'）</p>'+eventList(ev=>ev.task_title===t.t)+
- '<div class="row"><button class="btn" onclick="advance('+i+')">推進下一階段</button>'+
+  '<p><b>'+esc(t.t)+'</b></p><p class="meta">交付：'+esc(t.deliver)+'・狀態機：'+esc(STATE_LABEL[taskState(t)])+'（'+taskState(t)+'）</p>'+
+ (t.output?'<div class="screen"><span class="tag">AI 輸出摘要（待審核）</span>\n'+esc(t.output)+'</div>':'')+
+ (t.error_reason?'<p class="meta" style="color:#ff8f9a">錯誤：'+esc(t.error_reason)+'</p>':'')+eventList(ev=>ev.task_title===t.t)+
+ '<div class="row"><button class="btn" '+(aiBusy===i?'disabled':'')+' onclick="aiRun('+i+')">'+(aiBusy===i?'AI 執行中…':'AI 執行')+'</button>'+
+ '<button class="btn ghost" onclick="advance('+i+')">推進下一階段</button>'+
  '<button class="btn ghost" style="margin-left:auto" onclick="delTask('+i+')">刪除</button></div></div>'}
 const PAGES={
 home:()=>head()+
@@ -410,7 +413,9 @@ home:()=>head()+
  '</div><p class="meta">量子模式（疊加態／糾纏／薛丁格的貓）</p><div class="seg">'+
  '<button class="'+(quantum?'on':'')+'" onclick="toggleQuantum(true)">開啟</button>'+
   '<button class="'+(!quantum?'on':'')+'" onclick="toggleQuantum(false)">關閉</button></div>'+
- '<p class="meta">動畫</p><div class="seg">'+[['normal','正常'],['reduced','降低'],['paused','暫停']].map(([k,l])=>'<button class="'+(animMode===k?'on':'')+'" onclick="setAnim(\''+k+'\')">'+l+'</button>').join('')+'</div></div>',
+ '<p class="meta">動畫</p><div class="seg">'+[['normal','正常'],['reduced','降低'],['paused','暫停']].map(([k,l])=>'<button class="'+(animMode===k?'on':'')+'" onclick="setAnim(\''+k+'\')">'+l+'</button>').join('')+'</div>'+
+  '<p class="meta">AI 引擎（Gemini → Groq → OpenRouter 自動備援）</p><p class="meta" id="ai-status">'+aiStatusText()+'</p>'+
+  '<p class="meta">注意：Gemini 免費版內容會被 Google 用於改進產品，客戶機密資料不要用 AI 執行。</p></div>',
 scene:()=>{drawer.classList.remove('open');return ''},
 tasks:()=>head()+'<h2>派工</h2><div class="card"><label>任務名稱</label>'+
  '<input id="nt" placeholder="例如：整理本週詢問並跟進報價">'+
@@ -466,6 +471,26 @@ window.toggleQuantum=on=>{quantum=on;page('home');
  if(on&&view==='hq'){const e=EMP[7],el=empEls[e[0]];
   if(el){const g=el.cloneNode(true);g.classList.add('ghost-emp');g.style.left=(parseFloat(el.style.left)-260)+'px';
    g.onclick=()=>{g.remove();say(e[0],'坍縮完成，我在這裡。')};layer.appendChild(g)}}};
+function aiStatusText(){if(!aiProviders)return '讀取中…';
+ return aiProviders.map(p=>p.name+'：'+(p.configured?'已設定':'未設定')).join('・')}
+async function loadAiStatus(){try{const r=await fetch('/api/ai');const d=await r.json();
+ aiProviders=d.providers||null}catch(e){aiProviders=null}
+ const el=document.getElementById('ai-status');if(el)el.textContent=aiStatusText()}
+loadAiStatus();
+window.aiRun=async i=>{const t=tasks[i];if(!t||aiBusy!==null)return;
+ const prev={s:t.s,need:t.need};t.s='進行中';t.need=false;t.error_reason='';aiBusy=i;
+ store.set('bo-tasks2',tasks);placeByState();page('tasks');
+ try{const r=await fetch('/api/ai',{method:'POST',
+  headers:{'Content-Type':'application/json','x-admin-token':token()},
+  body:JSON.stringify({title:t.t})});
+  const d=await r.json().catch(()=>({}));
+  if(r.status===401){sessionStorage.removeItem('bo-admin');t.s=prev.s;t.need=prev.need;
+   alert('密碼錯誤，AI 未執行。')}
+  else{if(d.tasks){tasks=d.tasks;store.set('bo-tasks2',tasks)}
+   if(d.events)events=d.events;
+   if(!r.ok)alert(d.error||'AI 執行失敗')}
+ }catch(e){t.s='錯誤';t.error_reason='連線失敗，AI 未執行。';store.set('bo-tasks2',tasks)}
+ aiBusy=null;placeByState();page('tasks')};
 window.addTask=async()=>{const t=document.getElementById('nt').value.trim();if(!t)return;
  const task={t,who:nw.value,stage:ns.value,purpose,deliver:nd.value||'—',
   s:nneed.checked?'待批准':'進行中',need:nneed.checked};

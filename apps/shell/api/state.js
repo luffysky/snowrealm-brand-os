@@ -59,7 +59,7 @@ export default async function handler(req,res){
     if(n>=MAX_TASKS)return res.status(409).json({error:'task limit reached'});
     await sql`INSERT INTO bo_tasks(title,who,stage,purpose,deliver,status,need_approval)VALUES(${title},${String(b.who).slice(0,40)},${STAGES.includes(b.stage)?b.stage:'收案'},${b.purpose==='曝光'?'曝光':'成交'},${String(b.deliver||'—').slice(0,200)},${STATUS.includes(b.s)?b.s:'進行中'},${!!b.need})`;await log(sql,title,b.who,'派工',b.stage||'');
    }else if(b.action==='update'&&title){
-    await sql`UPDATE bo_tasks SET stage=${STAGES.includes(b.stage)?b.stage:'收案'},status=${STATUS.includes(b.status)?b.status:'進行中'},need_approval=${!!b.need},output=${String(b.output||'').slice(0,500)},error_reason=${String(b.error_reason||'').slice(0,300)} WHERE title=${title}`;await log(sql,title,b.who,b.eventType||(b.status==='完成'?'完成':'推進'),(b.stage||'')+' '+(b.status||''));
+    await sql`UPDATE bo_tasks SET stage=${STAGES.includes(b.stage)?b.stage:'收案'},status=${STATUS.includes(b.status)?b.status:'進行中'},need_approval=${!!b.need},output=COALESCE(${b.output===undefined?null:String(b.output).slice(0,500)},output),error_reason=COALESCE(${b.error_reason===undefined?null:String(b.error_reason).slice(0,300)},error_reason) WHERE title=${title}`;await log(sql,title,b.who,b.eventType||(b.status==='完成'?'完成':'推進'),(b.stage||'')+' '+(b.status||''));
    }else if(b.action==='delete'&&title){
     await log(sql,title,b.who,'刪除','');await sql`DELETE FROM bo_tasks WHERE title=${title}`;
    }else if(b.action==='status'&&title&&STATUS.includes(b.status)){
