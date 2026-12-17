@@ -184,26 +184,57 @@ document.getElementById('zout').onclick=()=>{scale=Math.max(.55,scale/1.25);appl
    scale=Math.min(3.2,Math.max(.55,scale0*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch0));apply(false);}});
  const end=e=>pts.delete(e.pointerId);
  scene.addEventListener('pointerup',end);scene.addEventListener('pointercancel',end);})();
-// ---- behaviour: walk / idle spots / patrol / approval queue (local only) ----
-const FLOOR_Y={'RF':36,'3F':47,'2F':55,'1F':64};
-const IDLE_SPOTS=[{name:'茶水間',x:84,y:64},{name:'天台',x:68,y:36},
- {name:'沙發',x:58,y:64},{name:'會議室',x:26,y:64}];
-function moveTo(rec,x,y){const img=rec.el.querySelector('img');
+// ---- behaviour: walk only inside own-floor office range (local only) ----
+// HQ cutaway interior (viewport %): glass walls excluded, feet on floor line
+const FLOORS={'RF':{y:36,min:46,max:80},'3F':{y:47,min:36,max:76},
+ '2F':{y:55,min:36,max:74},'1F':{y:64,min:38,max:78}};
+const IDLE_SPOTS={'1F':[{name:'茶水間',x:74},{name:'沙發',x:58},{name:'會議室',x:41}],
+ '2F':[{name:'白板區',x:68},{name:'沙發',x:50}],
+ '3F':[{name:'窗邊',x:39},{name:'沙發',x:58}],
+ 'RF':[{name:'天台沙發',x:68},{name:'涼亭',x:54}]};
+const clampX=(f,x)=>Math.max(FLOORS[f].min,Math.min(FLOORS[f].max,x));
+function moveTo(rec,floor,x){const F=FLOORS[floor];x=clampX(floor,x);
+ const img=rec.el.querySelector('img');
  img.style.transform=x<rec.x?'scaleX(-1)':'scaleX(1)';
- rec.el.style.left=x+'%';rec.el.style.top=y+'%';rec.x=x;rec.y=y;}
+ const dist=Math.abs(x-rec.x),dur=Math.max(1.1,Math.min(3.4,dist*.09));
+ rec.el.style.transition='left '+dur+'s linear,top '+dur+'s linear,opacity .45s';
+ rec.el.style.left=x+'%';rec.el.style.top=F.y+'%';
+ rec.x=x;rec.y=F.y;rec.floor=floor;return dur;}
+// cross-floor: fade out at stair side, reappear on target floor (no diagonal through walls)
+function moveFloor(rec,floor,x,done){const F=FLOORS[floor];
+ rec.el.style.transition='opacity .45s';rec.el.style.opacity='0';
+ setTimeout(()=>{rec.el.style.transition='none';
+  rec.x=clampX(floor,x);rec.y=F.y;rec.floor=floor;
+  rec.el.style.left=rec.x+'%';rec.el.style.top=F.y+'%';
+  requestAnimationFrame(()=>{rec.el.style.transition='opacity .45s';
+   const vf=VIEWS[view];rec.el.style.opacity=vf.park?'0':(!vf.floor||rec.e[4]===vf.floor)?'1':'.16';if(done)done();});},480);}
 function bubble(rec,show){rec.el.querySelector('.bubble').style.display=show?'block':'none';}
-function step(rec){const e=rec.e;
+function step(rec){const e=rec.e,home=e[4];let wait=5200+Math.random()*5200;
  if(e[0]==='gu'){const floors=['1F','2F','3F','RF'];
   const f=floors[Math.floor(Math.random()*floors.length)];
-  moveTo(rec,30+Math.random()*46,FLOOR_Y[f]);rec.mode='patrol';}
+  const F=FLOORS[f],x=F.min+Math.random()*(F.max-F.min);
+  if(f!==rec.floor)moveFloor(rec,f,F.max-3,()=>moveTo(rec,f,x));
+  else moveTo(rec,f,x);
+  rec.mode='patrol:'+f;}
  else{const pending=tasks.find(t=>t.s==='待批准'&&t.who===e[1]);
   const r=Math.random();
-  if(pending&&r<.6){moveTo(rec,40+Math.random()*8,FLOOR_Y['3F']);rec.mode='queue';}
-  else if(r<.3){const s=IDLE_SPOTS[Math.floor(Math.random()*IDLE_SPOTS.length)];
-   moveTo(rec,s.x+(Math.random()*6-3),s.y);rec.mode='idle:'+s.name;}
-  else{moveTo(rec,30+Math.random()*46,FLOOR_Y[e[4]]);rec.mode='work';}}
- setTimeout(()=>step(rec),5200+Math.random()*5200);}
-Object.values(empEls).forEach((rec,i)=>setTimeout(()=>step(rec),900+i*650));
+  if(pending&&r<.6){ // queue on 3F via fade, inside 3F office range
+   if(rec.floor!=='3F')moveFloor(rec,'3F',FLOORS['3F'].max-3,
+    ()=>moveTo(rec,'3F',42+Math.random()*8));
+   else moveTo(rec,'3F',42+Math.random()*8);
+   rec.mode='queue';}
+  else if(rec.floor!==home){ // return home floor after queue/idle
+   moveFloor(rec,home,FLOORS[home].max-3,
+    ()=>moveTo(rec,home,FLOORS[home].min+Math.random()*(FLOORS[home].max-FLOORS[home].min)));
+   rec.mode='work';}
+  else if(r<.3){const spots=IDLE_SPOTS[home];
+   const s=spots[Math.floor(Math.random()*spots.length)];
+   moveTo(rec,home,s.x+(Math.random()*4-2));rec.mode='idle:'+s.name;}
+  else{const F=FLOORS[home];
+   moveTo(rec,home,F.min+Math.random()*(F.max-F.min));rec.mode='work';}}
+ setTimeout(()=>step(rec),wait);}
+Object.values(empEls).forEach((rec,i)=>{rec.floor=rec.e[4];
+ setTimeout(()=>step(rec),900+i*650);});
 setInterval(()=>{const recs=Object.values(empEls);
  recs.forEach(r=>bubble(r,false));
  const a=recs[Math.floor(Math.random()*recs.length)];bubble(a,true);
