@@ -37,3 +37,14 @@
 - 截圖修正（2026-12-17 19:15）：場景加互動空間實體層（房間區域/走道/家具/門/座位可點，人物走過去坐下使用，不是貼標籤）；原 12 人名字固定不隨班別改（葵葵/青青/糖糖等）；人物比例統一（主管樓層圖 168 世界單位、群眾 132，當班都看得清）
 - WebGL 渲染重構（2026-12-17）：自寫 WebGL（無外部依賴、可商用），房間區域/走道/家具/人物精靈/影子/暖光/雪與蒸氣粒子全 WebGL quad 渲染、深度排序、相機 transform；插畫僅作淡化氛圍材質；DOM 留 UI/名牌/泡泡/點擊；60fps 上限、離屏與暫停休眠
 - 視角定版（2026-12-17）：2.5D 等角模擬為主（等角地板盤、建築側面、深度排序、光影、相機縮放平移），不做純 3D；Three.js 僅在需要立體園區全景時再加（MIT 可商用），目前自寫 WebGL 已涵蓋
+
+## Tile game engine (2026-12-17)
+- Scene is a true 2.5D isometric tile engine, no illustration background:
+  20x12 tile maps (200 sqm floors), floor materials per room, extruded
+  perimeter walls with windows, interior walls with door gaps.
+- Furniture is data: footprint, collision, interaction point. People use
+  A* pathfinding around furniture/walls, y-sort depth, walk bob, sitting.
+- Maps: 1F-6F, RF, dorm, market, park, HQ stacked slabs. 86 staff shifts,
+  on-duty rendered; backend/menu/AI/Neon/tasks preserved.
+- Verified: JS syntax, A* on all 9 maps (path found, 0 blocked tiles,
+  0 wall crossings), no emoji. Not yet verified on Lin's phone.

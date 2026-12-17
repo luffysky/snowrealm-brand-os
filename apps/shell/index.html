@@ -119,7 +119,7 @@ body.anim-reduced .emp.walking img{animation-duration:.8s}
 .furn.occupied{border-color:#2fd4c4;background:rgba(10,46,44,.9)}
 .emp.sitting img{transform:translateY(16px) scaleY(.9)}
 .bagtag{position:absolute;left:58%;top:52%;z-index:10;background:#f7b733;color:#1a1405;border-radius:999px;padding:3px 10px;font-size:18px;font-weight:900;white-space:nowrap}
-</style></head><body>
+<style>.emp{transition:none!important}.emp .nm{font-size:15px;padding:2px 8px;border:1.5px solid rgba(255,255,255,.5)}.emp.big .nm{font-size:16px}.room{font-size:14px;padding:2px 9px}.bld{font-size:19px;padding:6px 13px}.bubble{font-size:17px;padding:6px 12px}</style></style></head><body>
 <div id="scene"><div id="world"><div id="stage"><img id="bg" alt=""><canvas id="gl"></canvas><div id="shade"></div><div id="layer"></div></div></div>
 <canvas id="weather"></canvas><div class="fog" id="fog"></div>
 <div class="top"><button class="round" id="menuBtn" aria-label="選單"></button>
@@ -1136,6 +1136,456 @@ window.lifeEventNow=()=>{const text=LIFE_EVENTS[Math.floor(Math.random()*LIFE_EV
   if(!localStorage.getItem(key)){localStorage.setItem(key,'1');
     addLife(LIFE_EVENTS[now.getDate()%LIFE_EVENTS.length])}}catch(e){}})();
 setInterval(()=>{if(Math.random()<.35&&view==='dorm')addLife(LIFE_EVENTS[Math.floor(Math.random()*LIFE_EVENTS.length)])},180000);
+
+
+// ===== TRUE TILE GAME ENGINE (2.5D isometric, WebGL) =====
+// No illustration background. Maps are data: 20x12 tiles = 200 sqm floor.
+// Tiles: floor material, walls, doors, windows. Furniture: footprint,
+// collision, interaction point. People: A* pathfinding around furniture,
+// y-sort depth, walk animation, sitting. Dorm/market/park = other maps.
+(function(){
+const TW=46,TH=23; // iso tile half-extents*? tile diamond w=92 h=46
+const GW=20,GH=12;
+const MAT={wood:[.62,.42,.26],wood2:[.55,.36,.22],tile:[.75,.82,.88],carpet:[.25,.38,.62],carpet2:[.42,.30,.58],grass:[.35,.55,.38],snow:[.88,.92,.97],path:[.55,.52,.48],kitchen:[.80,.72,.58],gym:[.30,.34,.42],roof:[.45,.38,.34],market:[.82,.84,.80],bedroom:[.48,.40,.55]};
+const ROOMDEF={
+'1F':[['大廳前台',0,0,7,5,'wood'],['接待區',7,0,6,5,'carpet'],['大會議室',13,0,7,6,'carpet2'],['茶水間',0,5,5,4,'kitchen'],['健身房',13,6,7,6,'gym'],['淋浴間',5,8,4,4,'tile'],['母嬰室',9,8,4,4,'bedroom'],['洗手間',0,9,5,3,'tile']],
+'2F':[['開放辦公區',0,0,9,6,'wood'],['文案室',9,0,5,5,'wood2'],['社群室',14,0,6,5,'carpet'],['攝影棚',0,6,7,6,'gym'],['休息區',7,6,7,6,'carpet2'],['電話亭專注艙',14,5,6,7,'wood2']],
+'3F':[['研究室',0,0,7,6,'wood'],['策略室',7,0,7,6,'carpet'],['小會議室',14,0,6,6,'carpet2'],['資料檔案室',0,6,6,6,'wood2'],['白板室',6,6,8,6,'wood'],['影印室',14,6,6,6,'tile']],
+'4F':[['伺服器機房',0,0,6,5,'gym'],['數據分析室',6,0,7,6,'wood'],['廣告室',13,0,7,5,'carpet'],['SEO/GEO 室',13,5,7,4,'wood2'],['財務室',6,6,7,6,'wood2'],['儲藏室',0,5,6,7,'tile']],
+'5F':[['圖書室',0,0,6,6,'wood2'],['品管室',6,0,7,5,'carpet'],['會客室',13,0,7,6,'carpet2'],['客戶經理室',0,6,7,6,'wood'],['培訓室',7,5,7,7,'wood'],['遊戲休閒區',14,6,6,6,'gym']],
+'6F':[['董事長室',0,0,7,6,'wood2'],['執行長室',7,0,6,6,'carpet'],['總指揮室',13,0,7,6,'wood'],['秘書區',0,6,6,6,'wood'],['董事會議室',6,6,9,6,'carpet2'],['茶水間',15,6,5,6,'kitchen']],
+'RF':[['天台花園',0,0,10,7,'grass'],['望遠鏡',10,0,5,5,'roof'],['休息區',0,7,8,5,'roof'],['暖爐',8,5,6,7,'wood2'],['健身區',15,5,5,7,'gym']],
+'dorm':[['交誼廳',0,0,9,6,'carpet2'],['床位區 A',9,0,11,5,'bedroom'],['公共廚房',0,6,7,6,'kitchen'],['床位區 B',7,5,7,7,'bedroom'],['洗衣房',14,5,6,4,'tile'],['健身角',14,9,6,3,'gym']],
+'market':[['蔬果區',0,0,7,5,'market'],['肉品海鮮',13,0,7,5,'tile'],['飲料零食',0,5,7,5,'market'],['日用品',13,5,7,5,'market'],['收銀台',7,8,6,4,'wood'],['入口',7,0,6,8,'path']]};
+function furnFor(room){
+ const n=room[0],x=room[1],y=room[2],w=room[3],h=room[4],out=[];
+ const add=(type,fx,fy,fw,fh,col,label)=>{if(fx+fw<=x+w&&fy+fh<=y+h)out.push({type,x:fx,y:fy,w:fw,h:fh,col,label:label||type,room:n})};
+ if(/會議|培訓|董事會/.test(n)){add('table',x+2,y+2,Math.min(4,w-4),2,[.45,.30,.18],'會議桌');for(let i=0;i<4;i++)add('chair',x+2+i,y+1,1,1,[.25,.3,.45],'椅子');add('whiteboard',x+w-1,y+1,1,2,[.92,.95,.97],'白板')}
+ else if(/健身/.test(n)){add('gym',x+1,y+1,2,1,[.2,.22,.28],'跑步機');add('gym',x+4,y+1,2,1,[.55,.2,.25],'重訓架');add('plant',x+w-1,y+h-1,1,1,[.25,.55,.3],'植物')}
+ else if(/茶水|廚房/.test(n)){add('counter',x,y,Math.min(4,w),1,[.75,.68,.55],'流理台');add('fridge',x+w-1,y,1,1,[.8,.85,.9],'冰箱');add('table',x+2,y+2,2,1,[.5,.35,.2],'餐桌');add('chair',x+2,y+3,1,1,[.3,.4,.5],'椅子')}
+ else if(/床位/.test(n)){for(let i=0;i<Math.min(4,w-2);i+=2)add('bed',x+1+i,y+1,2,1,[.45,.55,.85],'床')}
+ else if(/蔬果|肉品|飲料|日用品/.test(n)){for(let r=0;r<2;r++)add('shelf',x+1,y+1+r*2,Math.min(5,w-2),1,[.35,.55,.4],'貨架')}
+ else if(/收銀/.test(n)){add('counter',x+1,y+1,4,1,[.3,.35,.45],'收銀台')}
+ else if(/機房/.test(n)){for(let i=0;i<4;i++)add('server',x+1+i,y,1,1,[.15,.18,.25],'伺服器櫃')}
+ else if(/圖書|資料|檔案|儲藏/.test(n)){for(let i=0;i<3;i++)add('shelf',x+1+i*2,y,1,2,[.45,.32,.2],'書櫃')}
+ else if(/攝影/.test(n)){add('tv',x+2,y,3,1,[.15,.2,.3],'攝影背景');add('plant',x+w-1,y+h-1,1,1,[.25,.55,.3],'植物')}
+ else if(/花園/.test(n)){for(let i=0;i<5;i++)add('plant',x+1+(i*2)%Math.max(2,w-2),y+1+(i%3),1,1,[.22,.5,.3],'雪松');add('sofa',x+3,y+4,3,1,[.6,.45,.35],'戶外沙發')}
+ else if(/望遠鏡/.test(n)){add('scope',x+2,y+2,1,1,[.7,.72,.75],'望遠鏡')}
+ else if(/暖爐/.test(n)){add('fire',x+2,y+2,2,1,[.85,.45,.2],'暖爐');add('sofa',x+1,y+4,3,1,[.55,.4,.3],'沙發')}
+ else if(/休息|接待|交誼|遊戲/.test(n)){add('sofa',x+1,y+2,3,1,[.45,.5,.7],'沙發');add('table',x+2,y+3,2,1,[.5,.35,.2],'茶几');add('tv',x+w-2,y,2,1,[.15,.2,.3],'電視');add('plant',x,y+h-1,1,1,[.25,.55,.3],'植物')}
+ else if(/淋浴|洗手|洗衣/.test(n)){add('counter',x+1,y,3,1,[.85,.9,.92],'洗手台');add('fridge',x+w-1,y+1,1,1,[.8,.85,.9],/洗衣/.test(n)?'洗衣機':'淋浴間')}
+ else if(/前台/.test(n)){add('counter',x+2,y+2,4,1,[.65,.5,.35],'前台櫃台');add('plant',x,y,1,1,[.25,.55,.3],'植物');add('sofa',x+1,y+4,3,1,[.5,.45,.65],'等候沙發')}
+ else{ // office rooms: desks row
+   const desks=Math.max(1,Math.min(3,Math.floor(w/3)));
+   for(let i=0;i<desks;i++){add('desk',x+1+i*3,y+1,2,1,[.55,.4,.26],'辦公桌');add('chair',x+1+i*3,y+2,1,1,[.25,.3,.45],'辦公椅')}
+   add('plant',x+w-1,y+h-1,1,1,[.25,.55,.3],'植物');add('shelf',x,y+h-1,2,1,[.45,.32,.2],'櫃子')}
+ return out}
+function buildMap(viewName){
+ const rooms=ROOMDEF[viewName]||ROOMDEF['1F'];
+ const tiles=[],blocked=new Set(),furn=[];
+ for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
+   const room=rooms.find(r=>x>=r[1]&&x<r[1]+r[3]&&y>=r[2]&&y<r[2]+r[4]);
+   tiles.push({x,y,mat:room?room[5]:'wood',room:room?room[0]:''})}
+ rooms.forEach(r=>furnFor(r).forEach(f=>{furn.push(f);
+   for(let yy=f.y;yy<f.y+f.h;yy++)for(let xx=f.x;xx<f.x+f.w;xx++)blocked.add(xx+','+yy)}));
+ // interior walls: edges between different rooms; median shared edge = door
+ const walls=new Set(),edges={};
+ const roomAt=(x,y)=>{const t=tiles[y*GW+x];return t?t.room:''};
+ for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
+   if(x+1<GW&&roomAt(x,y)!==roomAt(x+1,y)){const k=[roomAt(x,y),roomAt(x+1,y)].sort().join('|');
+     (edges[k]=edges[k]||[]).push(x+','+y+','+(x+1)+','+y)}
+   if(y+1<GH&&roomAt(x,y)!==roomAt(x,y+1)){const k=[roomAt(x,y),roomAt(x,y+1)].sort().join('|');
+     (edges[k]=edges[k]||[]).push(x+','+y+','+x+','+(y+1))}}
+ Object.values(edges).forEach(list=>{const door=list[Math.floor(list.length/2)];
+   list.forEach(e=>{if(e!==door)walls.add(e)})});
+ return{rooms,tiles,furn,blocked,walls}}
+const MAPS={};Object.keys(ROOMDEF).forEach(k=>MAPS[k]=buildMap(k));
+// A* on tile grid, 4-dir, avoids furniture; walls handled by room-border
+// crossing check: cannot cross a wall edge except through door gaps.
+function wallBetween(map,x,y,nx,ny){
+ return map.walls.has(x+','+y+','+nx+','+ny)||map.walls.has(nx+','+ny+','+x+','+y)}
+function astar(map,sx,sy,tx,ty){
+ sx=Math.max(0,Math.min(GW-1,Math.round(sx)));sy=Math.max(0,Math.min(GH-1,Math.round(sy)));
+ tx=Math.max(0,Math.min(GW-1,Math.round(tx)));ty=Math.max(0,Math.min(GH-1,Math.round(ty)));
+ if(map.blocked.has(tx+','+ty)){let found=null;
+   for(let r=1;r<4&&!found;r++)for(let dy=-r;dy<=r&&!found;dy++)for(let dx=-r;dx<=r;dx++){
+     const nx=tx+dx,ny=ty+dy;if(nx>=0&&ny>=0&&nx<GW&&ny<GH&&!map.blocked.has(nx+','+ny)){found=[nx,ny];break}}
+   if(found){tx=found[0];ty=found[1]}}
+ const open=[{x:sx,y:sy,g:0,f:Math.abs(tx-sx)+Math.abs(ty-sy),p:null}],seen=new Map();
+ seen.set(sx+','+sy,open[0]);
+ while(open.length){let bi=0;for(let i=1;i<open.length;i++)if(open[i].f<open[bi].f)bi=i;
+  const cur=open.splice(bi,1)[0];
+  if(cur.x===tx&&cur.y===ty){const path=[];let c=cur;while(c){path.unshift([c.x,c.y]);c=c.p}return path.slice(1)}
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){
+   const nx=cur.x+dx,ny=cur.y+dy;
+   if(nx<0||ny<0||nx>=GW||ny>=GH)continue;
+   if(map.blocked.has(nx+','+ny)&&!(nx===tx&&ny===ty))continue;
+   if(wallBetween(map,cur.x,cur.y,nx,ny))continue;
+   const g=cur.g+1,key=nx+','+ny,old=seen.get(key);
+   if(old&&old.g<=g)continue;
+   const node={x:nx,y:ny,g,f:g+Math.abs(tx-nx)+Math.abs(ty-ny),p:cur};
+   seen.set(key,node);open.push(node)}}
+ return[]}
+// iso projection into world units (stage 1000 x H)
+function origin(){return[500,view==='hq'?150:330]}
+function iso(x,y,z){const[ox,oy]=origin();return[ox+(x-y)*TW,oy+(x+y)*TH-(z||0)]}
+function isoInv(wx,wy){const[ox,oy]=origin();const a=(wx-ox)/TW,b=(wy-oy)/TH;return[(a+b)/2,(b-a)/2]}
+// WebGL renderer: batched colored triangles + textured sprite quads
+const gc=document.createElement('canvas');gc.id='game';
+gc.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%';
+stage.insertBefore(gc,layer);
+bg.style.display='none';document.getElementById('gl').style.display='none';
+document.getElementById('shade').style.display='none';
+const g=gc.getContext('webgl',{alpha:false,antialias:true});
+let prog,buf,texCache=new Map();
+function shader(t,s){const sh=g.createShader(t);g.shaderSource(sh,s);g.compileShader(sh);return sh}
+function ginit(){if(prog||!g)return;
+ const vs='attribute vec2 p;attribute vec2 uv;attribute vec4 col;uniform vec2 res;varying vec2 v;varying vec4 c;'+
+ 'void main(){v=uv;c=col;vec2 q=(p/res)*2.0-1.0;gl_Position=vec4(q.x,-q.y,0.,1.);}';
+ const fs='precision mediump float;varying vec2 v;varying vec4 c;uniform sampler2D tex;uniform float mode;'+
+ 'void main(){vec4 t=texture2D(tex,v);gl_FragColor=(mode<0.5?vec4(1.):t)*c;}';
+ prog=g.createProgram();g.attachShader(prog,shader(g.VERTEX_SHADER,vs));g.attachShader(prog,shader(g.FRAGMENT_SHADER,fs));
+ g.linkProgram(prog);g.useProgram(prog);buf=g.createBuffer();
+ g.enable(g.BLEND);g.blendFunc(g.SRC_ALPHA,g.ONE_MINUS_SRC_ALPHA);
+ const stride=32;
+ [['p',2,0],['uv',2,8],['col',4,16]].forEach(([n,sz,off])=>{const l=g.getAttribLocation(prog,n);
+   g.enableVertexAttribArray(l);g.vertexAttribPointer(l,sz,g.FLOAT,false,stride,off)})}
+function tex(src){if(texCache.has(src))return texCache.get(src);
+ const t=g.createTexture(),e={t,ready:false};texCache.set(src,e);
+ const img=new Image();img.onload=()=>{g.bindTexture(g.TEXTURE_2D,t);
+  g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,img);
+  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);
+  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);
+  g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);e.ready=true};
+ img.src=src;return e}
+let verts=[];
+function tri(a,b,c,col){[a,b,c].forEach(p=>verts.push(p[0],p[1],0,0,col[0],col[1],col[2],col[3]??1))}
+function quad(a,b,c,d,col){tri(a,b,c,col);tri(a,c,d,col)}
+function flush(mode,texture){if(!verts.length)return;
+ g.bindBuffer(g.ARRAY_BUFFER,buf);
+ g.bufferData(g.ARRAY_BUFFER,new Float32Array(verts),g.DYNAMIC_DRAW);
+ g.uniform1f(g.getUniformLocation(prog,'mode'),mode);
+ if(texture)g.bindTexture(g.TEXTURE_2D,texture);
+ g.drawArrays(g.TRIANGLES,0,verts.length/8);verts=[]}
+function shadeCol(c,f){return[c[0]*f,c[1]*f,c[2]*f,c[3]??1]}
+// iso box: footprint x,y,w,h tiles, height z px
+function box(x,y,w,h,z,col,topCol){
+ const a=iso(x,y,z),b=iso(x+w,y,z),c=iso(x+w,y+h,z),d=iso(x,y+h,z);
+ const d0=iso(x,y+h,0),c0=iso(x+w,y+h,0),b0=iso(x+w,y,0);
+ quad(d,c,c0,d0,shadeCol(col,.72));       // front-left face
+ quad(c,b,b0,c0,shadeCol(col,.55));       // front-right face
+ quad(a,b,c,d,topCol||shadeCol(col,1.12));} // top
+function drawFurn(f,t){
+ const z={desk:26,table:24,chair:20,sofa:22,bed:18,shelf:52,counter:30,fridge:56,tv:44,whiteboard:50,server:58,gym:30,plant:34,fire:22,scope:40}[f.type]||26;
+ box(f.x+.08,f.y+.08,f.w-.16,f.h-.16,z,f.col);
+ if(f.type==='desk'){const p=iso(f.x+.5,f.y+.25,z);quad([p[0]-16,p[1]-26],[p[0]+16,p[1]-26],[p[0]+16,p[1]-4],[p[0]-16,p[1]-4],[.35,.75,.95,1])}
+ if(f.type==='bed'){box(f.x+.1,f.y+.1,.7,f.h-.2,z+6,[.92,.94,.97])}
+ if(f.type==='shelf'){for(let i=0;i<f.w*2;i++){const p=iso(f.x+.25+i*.45,f.y+.5,z-8);
+   quad([p[0]-6,p[1]-16],[p[0]+6,p[1]-16],[p[0]+6,p[1]],[p[0]-6,p[1]],
+     [[.85,.4,.35],[.35,.6,.85],[.9,.75,.3],[.4,.8,.5]][i%4].concat(1))}}
+ if(f.type==='plant'){const p=iso(f.x+.5,f.y+.5,z);
+   quad([p[0],p[1]-42],[p[0]+20,p[1]-8],[p[0],p[1]+4],[p[0]-20,p[1]-8],[.22,.55,.32,1])}
+ if(f.type==='fire'){const p=iso(f.x+f.w/2,f.y+.5,z),fl=10+Math.sin(t*9)*4;
+   quad([p[0],p[1]-26-fl],[p[0]+13,p[1]],[p[0],p[1]+5],[p[0]-13,p[1]],[.98,.55,.18,.95])}
+ if(f.type==='server'){for(let i=0;i<4;i++){const p=iso(f.x+.5,f.y+.5,z-10-i*11);
+   quad([p[0]-9,p[1]-3],[p[0]+9,p[1]-3],[p[0]+9,p[1]+3],[p[0]-9,p[1]+3],
+     (Math.sin(t*4+i)>0?[.3,.95,.55,1]:[.2,.4,.3,1]))}}
+ if(f.type==='tv'){const p=iso(f.x+f.w/2,f.y+.3,z);
+   quad([p[0]-30,p[1]-34],[p[0]+30,p[1]-34],[p[0]+30,p[1]-6],[p[0]-30,p[1]-6],[.3,.65,.9,1])}}
+// entities
+let ents=[];
+function mkEnt(id,name,sprite,x,y,lead){return{id,name,sprite,x,y,path:[],sitting:false,flip:false,lead:!!lead,bob:Math.random()*6}}
+function freeSpot(map,seed){for(let i=0;i<200;i++){const x=(seed*7+i*3)%GW,y=(seed*5+i*7)%GH;
+ if(!map.blocked.has(x+','+y))return[x,y]}return[10,6]}
+function buildEnts(){
+ ents=[];
+ if(view==='park'){
+   ALL_STAFF.filter(s=>s.shift===shiftIdx()).slice(0,6).forEach((s,i)=>{
+     const e=mkEnt('park'+i,s.name,s.sprite,3+i*2,9);e.park=true;e.tx=16;e.ty=3;ents.push(e)});
+   ALL_STAFF.filter(s=>s.shift!==shiftIdx()).slice(0,4).forEach((s,i)=>{
+     const e=mkEnt('parkb'+i,s.name,s.sprite,16,3+i);e.park=true;e.tx=4;e.ty=9;ents.push(e)});
+   return}
+ if(view==='hq'){
+   EMP.forEach((e,i)=>{const fl=['6F','6F','6F','1F','3F','3F','2F','2F','4F','4F','4F','5F'][i];
+     const en=mkEnt(e[0],onDutyName(e[0])||e[1],e[0],3+(i%5)*3,4+(i%3)*2,true);
+     en.floor=fl;en.emp=e;ents.push(en)});
+   onDutyStaff().slice(0,18).forEach((s,i)=>{const en=mkEnt('crowd'+i,s.name,s.sprite,2+(i*3)%16,2+(i*5)%8);
+     en.floor=s.floor;en.staff=s;ents.push(en)});
+   return}
+ const map=MAPS[view];
+ if(view==='dorm'){ALL_STAFF.filter(s=>s.shift!==shiftIdx()).slice(0,14).forEach((s,i)=>{
+   const[x,y]=freeSpot(map,i+3);const e=mkEnt('dorm'+i,s.name,s.sprite,x,y);e.staff=s;e.rest=true;ents.push(e)});return}
+ if(view==='market'){ALL_STAFF.filter(s=>s.shift!==shiftIdx()).slice(14,21).forEach((s,i)=>{
+   const[x,y]=freeSpot(map,i+11);const e=mkEnt('mkt'+i,s.name,s.sprite,x,y);e.staff=s;ents.push(e)});return}
+ EMP.filter(e=>e[4]===view).forEach((e,i)=>{const[x,y]=freeSpot(map,i*3+2);
+   const en=mkEnt(e[0],onDutyName(e[0])||e[1],e[0],x,y,true);en.emp=e;ents.push(en)});
+ onDutyStaff().filter(s=>s.floor===view).forEach((s,i)=>{
+   if(ents.some(e=>e.name===s.name))return;
+   const[x,y]=freeSpot(map,i*5+7);const en=mkEnt('crowd'+view+i,s.name,s.sprite,x,y);en.staff=s;ents.push(en)});
+}
+function entEl(e){
+ const d=document.createElement('div');d.className='emp'+(e.lead?' big':'');d.dataset.id=e.id;
+ d.innerHTML='<div class="bubble"></div><span class="nm">'+esc(e.name)+(e.rest?'・休息':'')+'</span>';
+ d.style.pointerEvents='auto';d.style.cursor='pointer';
+ d.onclick=ev=>{ev.stopPropagation();selectEnt(e)};
+ layer.appendChild(d);e.el=d;empEls[e.id]=d;return d}
+function selectEnt(e){selectedId=e.id;commanded[e.id]=Date.now()+30000;
+ document.querySelectorAll('.emp').forEach(el=>el.classList.toggle('sel',el.dataset.id===e.id));
+ if(e.emp)showPerson(e.emp);
+ else say2(e.name+(e.staff?'（'+e.staff.dept+'・'+e.staff.post+'・'+SHIFTS[e.staff.shift][0]+'）':'')+
+   (e.rest?' 休息中，在宿舍生活，不呼叫 AI。':' 點地面或家具指揮他走過去。'));
+ say(e.id,'在，聽你指揮。')}
+function sayEnt(e,text){if(!e.el)return;const b=e.el.querySelector('.bubble');
+ b.textContent=text;b.style.display='block';clearTimeout(e._bt);
+ e._bt=setTimeout(()=>b.style.display='none',3200)}
+// override say/moveEmp to engine entities
+const _say=say;
+say=function(id,text){const e=ents.find(x=>x.id===id);if(e)sayEnt(e,text);else _say(id,text)};
+function pathTo(e,tx,ty,map){e.path=astar(map||MAPS[view]||MAPS['1F'],e.x,e.y,tx,ty);e.sitting=false;return e.path.length}
+moveEmp=function(id,wx,wy,dur){
+ const e=ents.find(x=>x.id===id);if(!e)return;
+ if(view==='hq'||view==='park'){ // map legacy world coords to tile approx
+   pathTo(e,Math.max(1,Math.min(18,wx/1000*20)),Math.max(1,Math.min(10,wy/1250*10)),MAPS['1F']);return}
+ const[tx,ty]=isoInv(wx,wy);pathTo(e,tx,ty)};
+window.engineGo=(id,tx,ty)=>{const e=ents.find(x=>x.id===id);if(e)pathTo(e,tx,ty)};
+// render override: tabs/crumb + tile map DOM labels
+const _render=render;
+render=function(){
+ fitStage();layer.innerHTML='';for(const k in empEls)delete empEls[k];
+ const tabs=document.getElementById('tabs');tabs.innerHTML='';
+ [['park',ICON.trees+'園區'],['hq',ICON.building+'整棟'],['1F','1F'],['2F','2F'],['3F','3F'],
+  ['4F','4F'],['5F','5F'],['6F','6F'],['RF','RF'],['dorm','宿舍'],['market','超市']]
+ .forEach(([v,label])=>{const b=document.createElement('button');b.innerHTML=label;
+  if(view===v)b.className='on';b.onclick=()=>{view=v;cam.zoom=1;detail.style.display='none';render()};tabs.appendChild(b)});
+ const crumb=(a,b,c)=>{crumbA.textContent=a;crumbB.textContent=b;crumbC.textContent=c};
+ if(view==='park')crumb('SnowRealm','園區','L0・總部/宿舍/超市');
+ else if(view==='hq')crumb('園區','總部 6層+RF','L1・每層200㎡');
+ else if(view==='dorm')crumb('園區','員工宿舍','休息區・不呼叫 AI');
+ else if(view==='market')crumb('園區','生鮮超市','雪幣消費・不碰真錢');
+ else crumb('園區 › 總部',view,FLOOR_AREA[view]||'200㎡');
+ buildEnts();ents.forEach(entEl);
+ const map=MAPS[view];
+ if(map)map.rooms.forEach(r=>{const d=document.createElement('div');d.className='room';
+   const p=iso(r[1]+r[3]/2,r[2]+.4,64);d.style.left=p[0]+'px';d.style.top=p[1]+'px';
+   d.textContent=r[0];layer.appendChild(d)});
+ if(view==='park'){[['Brand OS 總部','hq',10,4],['員工宿舍','dorm',16,8],['生鮮超市','market',4,8],
+   ['GEO 實驗室・施工中',null,4,3],['Skill 商店・施工中',null,16,3],['學院・施工中',null,10,10]]
+  .forEach(([n,v,x,y])=>{const b=document.createElement('button');b.className='bld'+(v?' hot':'');
+   const p=iso(x,y,120);b.style.left=p[0]+'px';b.style.top=p[1]+'px';b.innerHTML=esc(n);
+   b.onclick=()=>{if(v){view=v;cam.zoom=1;render()}else say2(n+'：產品上線後開張。')};
+   layer.appendChild(b)})}
+ if(view==='hq'){['6F','5F','4F','3F','2F','1F'].forEach((f,i)=>{
+   const d=document.createElement('div');d.className='room';
+   d.style.left='120px';d.style.top=(210+i*150)+'px';d.textContent=f+'・200㎡';
+   d.style.cursor='pointer';d.onclick=()=>{view=f;cam.zoom=1;render()};layer.appendChild(d)})}
+ placeLabels();
+};
+function placeLabels(){ents.forEach(e=>{if(!e.el)return;
+ let p;
+ if(view==='hq'){const fi=['6F','5F','4F','3F','2F','1F'].indexOf(e.floor||'1F');
+   p=[500+(e.x-e.y)*30,300+fi*150+(e.x+e.y)*8]}
+ else p=iso(e.x+.5,e.y+.5,96);
+ e.el.style.left=p[0]+'px';e.el.style.top=p[1]+'px';
+ e.el.style.zIndex=20+Math.round(e.x+e.y)})}
+// click ground/furniture -> pathfind
+gc.addEventListener('click',ev=>{
+ const r=stage.getBoundingClientRect(),s=cam.base*cam.zoom;
+ const wx=(ev.clientX-r.left)/s,wy=(ev.clientY-r.top)/s;
+ if(view==='hq'||view==='park'){
+   if(view==='park'){const[tx,ty]=isoInv(wx,wy);
+     const e=ents.find(x=>x.id===selectedId);
+     if(e&&tx>=0&&tx<GW&&ty>=0&&ty<GH){e.tx=tx;e.ty=ty;sayEnt(e,'走過去。')}}
+   return}
+ const[tx,ty]=isoInv(wx,wy);
+ if(tx<0||tx>=GW||ty<0||ty>=GH)return;
+ const map=MAPS[view];
+ const f=map.furn.find(f=>tx>=f.x&&tx<f.x+f.w&&ty>=f.y&&ty<f.y+f.h);
+ let e=ents.find(x=>x.id===selectedId);
+ if(!e)e=ents.filter(x=>x.lead)[0]||ents[0];
+ if(!e)return;
+ commanded[e.id]=Date.now()+30000;
+ if(f){pathTo(e,f.x+f.w/2,f.y+f.h+.2);
+   const check=setInterval(()=>{if(!e.path.length){clearInterval(check);
+     if(/chair|bed|sofa/.test(f.type))e.sitting=true;
+     sayEnt(e,'使用'+f.label+'。')}},300);
+   setTimeout(()=>clearInterval(check),12000)}
+ else{pathTo(e,tx,ty);sayEnt(e,'收到，走過去。')}
+});
+// meeting in real 1F meeting room tiles
+runMeeting=function(task,done){if(meetingActive)return;meetingActive=true;
+ view='1F';cam.zoom=1;drawer.classList.remove('open');detail.style.display='none';render();
+ const assignee=EMP.find(e=>e[1]===task.who);
+ setTimeout(()=>{const spots=[[15,3],[16,3],[17,3],[15,5],[17,5]];
+   ['heng','kui','gu'].concat(assignee?[assignee[0]]:[]).forEach((id,i)=>{
+     const e=ents.find(x=>x.id===id)||ents[i%ents.length];
+     if(e)pathTo(e,spots[i][0],spots[i][1])});
+   const lines=[['heng','開會。先講目的：'+task.purpose+'。'],
+     ['kui','交付物是'+(task.deliver||'—')+'，我盯進度。'],
+     ['gu','品管標準照舊，證據與來源要齊。'],
+     ['heng','好，散會，回去開工。']];
+   lines.forEach(([id,text],i)=>setTimeout(()=>say(id,text),3200+i*2400));
+   setTimeout(()=>{meetingActive=false;if(done)done()},3200+lines.length*2400+600);
+ },350)};
+// main loop
+let last=0;
+function frame(ts){requestAnimationFrame(frame);
+ if(document.hidden||animMode==='paused'||!g)return;
+ if(ts-last<15)return;const dt=Math.min(.05,(ts-last)/1000||.016);last=ts;
+ ginit();if(!prog)return;
+ const[W,H]=worldSize();
+ if(gc.width!==W||gc.height!==H){gc.width=W;gc.height=H;g.viewport(0,0,W,H)}
+ g.uniform2f(g.getUniformLocation(prog,'res'),W,H);
+ // sky / night gradient bands + snow ground glow
+ verts=[];
+ for(let i=0;i<8;i++)quad([0,H*i/8],[W,H*i/8],[W,H*(i+1)/8],[0,H*(i+1)/8],
+   [.04+.012*i,.08+.02*i,.18+.03*i,1]);
+ flush(0);
+ const t=ts/1000;
+ // update entities movement along A* path
+ ents.forEach(e=>{
+   if(view==='park'&&e.tx!==undefined){
+     const dx=e.tx-e.x,dy=e.ty-e.y,d=Math.hypot(dx,dy);
+     if(d>.2){e.x+=dx/d*dt*1.6;e.y+=dy/d*dt*1.6;e.flip=dx<dy;e.walking=true}
+     else{e.walking=false;const tmp=[e.tx,e.ty];e.tx=e.x>10?4:16;e.ty=e.y>6?3:9}
+     return}
+   if(e.path&&e.path.length){const[tx,ty]=e.path[0];
+     const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy),sp=dt*2.6;
+     if(d<sp){e.x=tx;e.y=ty;e.path.shift()}
+     else{e.x+=dx/d*sp;e.y+=dy/d*sp;e.flip=(dx-dy)<0}
+     e.walking=true}
+   else e.walking=false});
+ if(view==='park')drawPark(t);
+ else if(view==='hq')drawHQ(t);
+ else drawMap(MAPS[view],t);
+ placeLabels();
+ // snow particles
+ verts=[];
+ for(let i=0;i<90;i++){const x=(i*137+t*(18+i%20))%W,y=(i*211+t*(46+i%34))%H;
+   quad([x,y],[x+3,y],[x+3,y+3],[x,y+3],[1,1,1,.65])}
+ flush(0);
+}
+function drawMap(map,t){
+ // floor tiles
+ map.tiles.forEach(tile=>{const c=MAT[tile.mat]||MAT.wood;
+   const f=((tile.x+tile.y)%2)?0.94:1.05;
+   const a=iso(tile.x,tile.y),b=iso(tile.x+1,tile.y),cc=iso(tile.x+1,tile.y+1),d=iso(tile.x,tile.y+1);
+   quad(a,b,cc,d,shadeCol(c,f))});
+ flush(0);
+ // back perimeter walls with windows (north + west), extruded
+ verts=[];
+ for(let x=0;x<GW;x++){const a=iso(x,0,64),b=iso(x+1,0,64),c=iso(x+1,0,0),d=iso(x,0,0);
+   quad(a,b,c,d,[.32,.42,.58,1]);
+   if(x%2===0){const w1=iso(x+.2,0,52),w2=iso(x+.8,0,52),w3=iso(x+.8,0,26),w4=iso(x+.2,0,26);
+     quad(w1,w2,w3,w4,[.75,.88,1,.95])}}
+ for(let y=0;y<GH;y++){const a=iso(0,y,64),b=iso(0,y+1,64),c=iso(0,y+1,0),d=iso(0,y,0);
+   quad(a,b,c,d,[.26,.36,.52,1]);
+   if(y%2===0){const w1=iso(0,y+.2,52),w2=iso(0,y+.8,52),w3=iso(0,y+.8,26),w4=iso(0,y+.2,26);
+     quad(w1,w2,w3,w4,[.7,.85,1,.9])}}
+ // interior walls (low, see-through) on room-border edges, doors are gaps
+ map.walls.forEach(k=>{const[x,y,nx,ny]=k.split(',').map(Number);
+   let a,b;
+   if(nx===x+1){a=iso(nx,y,34);b=iso(nx,y+1,34)}
+   else{a=iso(x,ny,34);b=iso(x+1,ny,34)}
+   quad(a,b,[b[0],b[1]+34],[a[0],a[1]+34],[.55,.62,.72,.5])});
+ flush(0);
+ // furniture + people y-sorted together
+ const items=[];
+ map.furn.forEach(f=>items.push({k:'f',d:f.x+f.y+f.w+f.h,f}));
+ ents.forEach(e=>items.push({k:'e',d:e.x+e.y+.6,e}));
+ items.sort((a,b)=>a.d-b.d);
+ verts=[];
+ items.forEach(it=>{if(it.k==='f')drawFurn(it.f,t)});
+ flush(0);
+ items.forEach(it=>{if(it.k==='e')drawPerson(it.e,t)});
+ // warm lamp glows
+ verts=[];
+ map.rooms.forEach((r,i)=>{const p=iso(r[1]+r[3]/2,r[2]+r[4]/2,70);
+   quad([p[0]-70,p[1]-26],[p[0]+70,p[1]-26],[p[0]+70,p[1]+26],[p[0]-70,p[1]+26],
+     [1,.78,.42,.07+.02*Math.sin(t*2+i)])});
+ flush(0);
+}
+function drawPerson(e,t){
+ const p=iso(e.x+.5,e.y+.5,0);
+ const h=e.lead?104:92,w=h*.52;
+ const bob=e.walking?Math.abs(Math.sin(t*11+e.bob))*6:Math.sin(t*1.8+e.bob)*1.4;
+ const squash=e.sitting?.86:1;
+ verts=[];
+ // shadow diamond
+ quad([p[0]-22,p[1]],[p[0],p[1]-9],[p[0]+22,p[1]],[p[0],p[1]+9],[0,0,0,.35]);
+ if(selectedId===e.id)quad([p[0]-30,p[1]],[p[0],p[1]-13],[p[0]+30,p[1]],[p[0],p[1]+13],[.97,.72,.2,.55]);
+ flush(0);
+ const src=A[e.sprite];if(!src)return;const tx=tex(src);if(!tx.ready)return;
+ const x0=p[0]-w/2,y0=p[1]-h*squash-bob,y1=p[1]-bob*.3;
+ const u0=e.flip?1:0,u1=e.flip?0:1;
+ verts=[x0,y0,u0,0,1,1,1,1, x0+w,y0,u1,0,1,1,1,1, x0+w,y1,u1,1,1,1,1,1,
+        x0,y0,u0,0,1,1,1,1, x0+w,y1,u1,1,1,1,1,1, x0,y1,u0,1,1,1,1,1];
+ flush(1,tx.t);
+}
+function drawHQ(t){
+ // stacked 6 floor slabs, each a real tile plate with mini furniture
+ verts=[];
+ const floors=['6F','5F','4F','3F','2F','1F'];
+ floors.forEach((f,i)=>{
+   const oy=300+i*150;
+   // slab iso plate
+   quad([500,oy-70],[860,oy+20],[500,oy+110],[140,oy+20],[.42,.36,.3,1]);
+   quad([140,oy+20],[500,oy+110],[500,oy+132],[140,oy+42],[.3,.26,.22,1]);
+   quad([500,oy+110],[860,oy+20],[860,oy+42],[500,oy+132],[.24,.21,.18,1]);
+   // back walls + windows
+   quad([140,oy+20],[500,oy-70],[500,oy-128],[140,oy-38],[.34,.45,.62,.92]);
+   quad([500,oy-70],[860,oy+20],[860,oy-38],[500,oy-128],[.28,.38,.55,.92]);
+   for(let wI=0;wI<6;wI++){const x=210+wI*52;
+     quad([x,oy-58+wI*7],[x+30,oy-50+wI*7],[x+30,oy-22+wI*7],[x,oy-30+wI*7],[.8,.9,1,.9]);
+     const x2=540+wI*52;
+     quad([x2,oy-58+wI*7],[x2+30,oy-50+wI*7],[x2+30,oy-22+wI*7],[x2,oy-30+wI*7],[1,.82,.5,.9])}
+   // mini furniture blocks on slab
+   const map=MAPS[f];
+   map.furn.slice(0,14).forEach(fr=>{
+     const px=500+(fr.x-fr.y)*18,py=oy-40+(fr.x+fr.y)*7;
+     quad([px,py-14],[px+20,py-8],[px+20,py+6],[px,py],[.5,.38,.26,1])});
+ });
+ // roof sign
+ quad([390,86],[610,86],[610,122],[390,122],[.06,.16,.3,.95]);
+ flush(0);
+ ents.slice().sort((a,b)=>a.x+a.y-(b.x+b.y)).forEach(e=>{
+   const fi=floors.indexOf(e.floor||'1F'),oy=300+fi*150;
+   const px=500+(e.x-e.y)*30,py=oy+18+(e.x+e.y)*8;
+   const h=e.lead?64:54,w=h*.52,bob=Math.sin(t*2+e.bob)*1.5;
+   verts=[];quad([px-14,py],[px,py-6],[px+14,py],[px,py+6],[0,0,0,.35]);flush(0);
+   const src=A[e.sprite];if(!src)return;const tx=tex(src);if(!tx.ready)return;
+   verts=[px-w/2,py-h-bob,0,0,1,1,1,1, px+w/2,py-h-bob,1,0,1,1,1,1, px+w/2,py,1,1,1,1,1,1,
+          px-w/2,py-h-bob,0,0,1,1,1,1, px+w/2,py,1,1,1,1,1, px-w/2,py,0,1,1,1,1,1];
+   flush(1,tx.t)});
+}
+function drawPark(t){
+ verts=[];
+ for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
+   const path=(y===6||x===10);
+   const c=path?MAT.path:((x+y)%3?MAT.snow:MAT.grass);
+   const a=iso(x,y),b=iso(x+1,y),cc=iso(x+1,y+1),d=iso(x,y+1);
+   quad(a,b,cc,d,shadeCol(c,(x+y)%2?.95:1.04))}
+ flush(0);
+ verts=[];
+ // buildings as iso boxes with lit windows
+ const blds=[[8,2,4,3,190,[.3,.45,.65]],[15,7,3,3,110,[.55,.42,.35]],[3,7,3,3,90,[.4,.55,.45]],
+   [3,2,3,2,70,[.5,.5,.55]],[15,2,3,2,70,[.5,.45,.6]],[9,9,3,2,60,[.45,.5,.45]]];
+ blds.forEach(([x,y,w,h,z,col])=>{box(x,y,w,h,z,col);
+   for(let i=0;i<w*2;i++)for(let j=0;j<Math.floor(z/42);j++){
+     const p=iso(x+.4+i*.45,y+h,z-24-j*40);
+     quad([p[0]-7,p[1]-9],[p[0]+7,p[1]-5],[p[0]+7,p[1]+5],[p[0]-7,p[1]+1],
+       Math.sin(t+i+j)>-.4?[1,.82,.5,.95]:[.5,.65,.8,.8])}});
+ // pine trees
+ for(let i=0;i<16;i++){const x=(i*37)%19+.5,y=(i*53)%11+.5;
+   if(y>5.4&&y<6.6)continue;const p=iso(x,y,0);
+   quad([p[0],p[1]-58],[p[0]+20,p[1]-6],[p[0]-20,p[1]-6],[p[0],p[1]-58],[.2,.45,.3,1]);
+   quad([p[0],p[1]-78],[p[0]+14,p[1]-34],[p[0]-14,p[1]-34],[p[0],p[1]-78],[.88,.92,.97,.95])}
+ flush(0);
+ ents.forEach(e=>drawPerson(e,t));
+}
+requestAnimationFrame(frame);
+// expose for verification
+window.__engine={MAPS,astar,buildMap,ents:()=>ents,view:()=>view};
+})();
 
 placeByState();maybeMorningMeeting();
 menuBtn.onclick=()=>{page('home');drawer.classList.add('open')};
