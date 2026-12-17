@@ -26,6 +26,7 @@ async function db(){const url=process.env.DATABASE_URL||process.env.POSTGRES_URL
  await sql`ALTER TABLE bo_tasks ADD COLUMN IF NOT EXISTS need_approval BOOLEAN DEFAULT false`;
  await sql`CREATE TABLE IF NOT EXISTS bo_coins (name TEXT PRIMARY KEY,balance INT NOT NULL DEFAULT 0)`;
  await sql`CREATE TABLE IF NOT EXISTS bo_kv (key TEXT PRIMARY KEY,value JSONB NOT NULL)`;
+ await sql`DELETE FROM bo_tasks a USING bo_tasks b WHERE a.title=b.title AND a.id>b.id`;
  const flag=await sql`SELECT value FROM bo_kv WHERE key='seed_v2'`;
  if(flag.length===0){await sql`DELETE FROM bo_tasks`;
   for(const[t,who,stage,purpose,deliver,status,need]of seed)
