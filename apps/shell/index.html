@@ -6,7 +6,7 @@
 body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:#081426;color:#fff;overflow:hidden}
 #scene{position:fixed;inset:0;background:radial-gradient(120% 90% at 50% 0%,#17365e 0%,#0b1e3a 45%,#050f20 100%)}
 #world{position:absolute;inset:0;touch-action:none}
-#stage{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;border-radius:10px;box-shadow:0 0 80px rgba(0,0,0,.55);will-change:transform}
+#stage{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;will-change:transform;background:#20324d}
 #bg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;opacity:.55}
 #gl{position:absolute;left:0;top:0;z-index:6;pointer-events:none}
 .emp img,.commuter img{opacity:0}
@@ -361,16 +361,16 @@ const BUILDINGS=[['SnowRealm 學院','施工中',270,450],['數據中心','',700
 // in world units (px inside #stage). Rendering = ONE transform on #stage:
 // fit-to-screen scale + letterbox centering, then camera zoom/pan.
 // Nothing else is ever positioned in screen or % units.
-const WORLD={park:[820,1340],hq:[860,1420],'1F':[820,1340],'2F':[820,1340],'3F':[820,1340],'4F':[820,1340],'5F':[820,1340],'6F':[820,1340],RF:[820,1340],dorm:[820,1340],market:[820,1340]};
+const WORLD={park:[780,1500],hq:[780,1500],'1F':[780,1500],'2F':[780,1500],'3F':[780,1500],'4F':[780,1500],'5F':[780,1500],'6F':[780,1500],RF:[780,1500],dorm:[780,1500],market:[780,1500]};
 const FLOOR_AREA={'1F':'大廳','2F':'創意內容','3F':'策略研究','4F':'成長數據','5F':'品管會客','6F':'高層',RF:'天台'};
 const cam={base:1,zoom:1,tx:0,ty:0};
 function worldSize(){return WORLD[view]||WORLD.hq}
 function fitStage(){const[W,H]=worldSize();
  stage.style.width=W+'px';stage.style.height=H+'px';
- const top=56,bottom=70,aw=innerWidth,ah=Math.max(200,innerHeight-top-bottom);
- cam.base=Math.min(aw/W,ah/H); // complete map, full-bleed portrait world
+ const aw=innerWidth,ah=innerHeight;
+ cam.base=Math.max(aw/W,ah/H); // cover: rectangle scene fills phone, no void/letterbox
  if(cam.zoom<=1.001){cam.zoom=1;
-  cam.tx=(aw-W*cam.base)/2;cam.ty=top+(ah-H*cam.base)/2}
+  cam.tx=(aw-W*cam.base)/2;cam.ty=(ah-H*cam.base)/2}
  applyCam()}
 function applyCam(){const[W,H]=worldSize(),s=cam.base*cam.zoom;
  const mx=Math.max(0,(W*s-innerWidth)/2)+40,my=Math.max(0,(H*s-innerHeight)/2)+70;
@@ -1280,7 +1280,7 @@ setInterval(()=>{if(Math.random()<.35&&view==='dorm')addLife(LIFE_EVENTS[Math.fl
 // collision, interaction point. People: A* pathfinding around furniture,
 // y-sort depth, walk animation, sitting. Dorm/market/park = other maps.
 (function(){
-const TW=29,TH=28; // iso tile half-extents: diamond 54x60, wide map fills phone width
+const TW=37,TH=112; // rectangular 2.5D tile size (management-game floor plan)
 const GW=20,GH=12;
 const MAT={wood:[.66,.47,.30],wood2:[.57,.39,.25],tile:[.72,.80,.87],carpet:[.27,.40,.64],carpet2:[.46,.34,.60],grass:[.38,.56,.40],snow:[.90,.93,.98],path:[.58,.55,.50],kitchen:[.82,.74,.60],gym:[.32,.37,.46],roof:[.50,.42,.36],market:[.84,.85,.81],bedroom:[.52,.44,.58]};
 const ROOMDEF={
@@ -1372,9 +1372,9 @@ function astar(map,sx,sy,tx,ty){
    seen.set(key,node);open.push(node)}}
  return[]}
 // iso projection into world units (stage 1000 x H)
-function origin(){return[286,250]} // map diamond x -62..866 (corners bleed), y 250..1146 in 820x1340 world
-function iso(x,y,z){const[ox,oy]=origin();return[ox+(x-y)*TW,oy+(x+y)*TH-(z||0)]}
-function isoInv(wx,wy){const[ox,oy]=origin();const a=(wx-ox)/TW,b=(wy-oy)/TH;return[(a+b)/2,(b-a)/2]}
+function origin(){return[20,118]} // rectangular floor: x 20..760, y 118..1462 in 780x1500 world
+function iso(x,y,z){const[ox,oy]=origin();return[ox+x*TW,oy+y*TH-(z||0)]}
+function isoInv(wx,wy){const[ox,oy]=origin();return[(wx-ox)/TW,(wy-oy)/TH]}
 // WebGL renderer: batched colored triangles + textured sprite quads
 const gc=document.createElement('canvas');gc.id='game';
 gc.style.cssText='position:absolute;left:0;top:0;width:100%;height:100%';
@@ -1470,9 +1470,8 @@ function shadeCol(c,f){return[c[0]*f,c[1]*f,c[2]*f,c[3]??1]}
 // iso box: footprint x,y,w,h tiles, height z px
 function box(x,y,w,h,z,col,topCol){
  const a=iso(x,y,z),b=iso(x+w,y,z),c=iso(x+w,y+h,z),d=iso(x,y+h,z);
- const d0=iso(x,y+h,0),c0=iso(x+w,y+h,0),b0=iso(x+w,y,0);
- quad(d,c,c0,d0,shadeCol(col,.72));       // front-left face
- quad(c,b,b0,c0,shadeCol(col,.55));       // front-right face
+ const d0=iso(x,y+h,0),c0=iso(x+w,y+h,0);
+ quad(d,c,c0,d0,shadeCol(col,.62));       // front face
  quad(a,b,c,d,topCol||shadeCol(col,1.12));} // top
 
 // ===== Art sprites (generated isometric asset sheets, cut + alpha-matted) =====
@@ -1508,8 +1507,8 @@ const SPR_SCALE={desk:.95,chair:.6,mtable:.9,cafetable:.78,sofa:.95,bed:.92,shel
 function drawFurn(f,t){
  const name=furnSprite(f);
  const c=iso(f.x+f.w/2,f.y+f.h/2,0);
- const baseY=c[1]+(f.w+f.h)*TH*.30;
- const width=(f.w+f.h)*TW*(SPR_SCALE[name]||.85)*1.12;
+ const baseY=iso(f.x,f.y+f.h,0)[1]-4;
+ const width=(f.w*TW+34)*(SPR_SCALE[name]||.85)*1.08;
  if(name&&drawSprite(name,c[0],baseY,width)){
    if(f.type==='fire'){verts=[];const fl=1+.15*Math.sin(t*9+f.x);
      quad([c[0]-34*fl,baseY-58],[c[0]+34*fl,baseY-58],[c[0]+34*fl,baseY-8],[c[0]-34*fl,baseY-8],[1,.6,.2,.14]);flush(0)}
@@ -1604,27 +1603,27 @@ render=function(){
  buildEnts();ents.forEach(entEl);
  const map=MAPS[view];
  if(map)map.rooms.forEach(r=>{const d=document.createElement('div');d.className='room';
-   const p=iso(r[1]+r[3]/2,r[2]+.3,46);d.style.left=p[0]+'px';d.style.top=p[1]+'px';
+   const p=iso(r[1]+r[3]/2,r[2]+.35,18);d.style.left=p[0]+'px';d.style.top=p[1]+'px';
    d.textContent=r[0];layer.appendChild(d)});
  if(view==='park'){[['Brand OS 總部','hq',10,4],['員工宿舍','dorm',16,8],['生鮮超市','market',4,8],
    ['GEO 實驗室・施工中',null,4,3],['Skill 商店・施工中',null,16,3],['學院・施工中',null,10,10]]
   .forEach(([n,v,x,y])=>{const b=document.createElement('button');b.className='bld'+(v?' hot':'');
-   const p=iso(x,y,150);b.style.left=p[0]+'px';b.style.top=p[1]+'px';b.innerHTML=esc(n);
+   const p=iso(x,y,190);b.style.left=p[0]+'px';b.style.top=p[1]+'px';b.innerHTML=esc(n);
    b.onclick=()=>{if(v){view=v;cam.zoom=1;render()}else say2(n+'：產品上線後開張。')};
    layer.appendChild(b)})}
  if(view==='hq'){['6F','5F','4F','3F','2F','1F'].forEach((f,i)=>{
    const d=document.createElement('div');d.className='room';
-   d.style.left='44px';d.style.top=(1380-800*1.47+(800*1.47)*([.285,.405,.525,.645,.775,.905][i]||.9)-36)+'px';d.textContent=f;
+   d.style.left='52px';d.style.top=((1500-1020*1.47)+(1020*1.47)*([.285,.405,.525,.645,.775,.905][i]||.9)-40)+'px';d.textContent=f;
    d.style.cursor='pointer';d.onclick=()=>{view=f;cam.zoom=1;render()};layer.appendChild(d)})}
  placeLabels();
 };
 function placeLabels(){ents.forEach(e=>{if(!e.el)return;
  let p;
  if(view==='hq'){const fi=['6F','5F','4F','3F','2F','1F'].indexOf(e.floor||'1F');
-   p=[250+((e.x*7+e.y*13)%340),1380-800*1.47+(800*1.47)*([.285,.405,.525,.645,.775,.905][fi]||.9)-62]}
- else p=iso(e.x+.5,e.y+.5,128);
+   p=[150+((e.x*37+e.y*53)%480),(1500-1020*1.47)+(1020*1.47)*([.285,.405,.525,.645,.775,.905][fi]||.9)-84]}
+ else p=iso(e.x+.5,e.y+.5,150);
  e.el.style.left=p[0]+'px';e.el.style.top=p[1]+'px';
- e.el.style.zIndex=60+Math.round(e.x+e.y)})}
+ e.el.style.zIndex=60+Math.round(e.y*4)})}
 // click ground/furniture -> pathfind
 gc.addEventListener('click',ev=>{
  const r=stage.getBoundingClientRect(),s=cam.base*cam.zoom;
@@ -1686,13 +1685,13 @@ function frame(ts){requestAnimationFrame(frame);
  ents.forEach(e=>{e.x=Math.max(0,Math.min(GW-1,e.x));e.y=Math.max(0,Math.min(GH-1,e.y));
    if(view==='park'&&e.tx!==undefined){e.tx=Math.max(0,Math.min(GW-1,e.tx));e.ty=Math.max(0,Math.min(GH-1,e.ty));
      const dx=e.tx-e.x,dy=e.ty-e.y,d=Math.hypot(dx,dy);
-     if(d>.2){e.x+=dx/d*dt*1.6;e.y+=dy/d*dt*1.6;e.flip=dx<dy;e.walking=true}
+     if(d>.2){e.x+=dx/d*dt*1.6;e.y+=dy/d*dt*1.6;e.flip=dx<0;e.walking=true}
      else{e.walking=false;const tmp=[e.tx,e.ty];e.tx=e.x>10?4:16;e.ty=e.y>6?3:9}
      return}
    if(e.path&&e.path.length){const[tx,ty]=e.path[0];
      const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy),sp=dt*2.6;
      if(d<sp){e.x=tx;e.y=ty;e.path.shift()}
-     else{e.x+=dx/d*sp;e.y+=dy/d*sp;e.flip=(dx-dy)<0}
+     else{e.x+=dx/d*sp;e.y+=dy/d*sp;e.flip=dx<0}
      e.walking=true}
    else e.walking=false});
  drawBackdrop(t);
@@ -1711,16 +1710,13 @@ function frame(ts){requestAnimationFrame(frame);
 
 function drawBackdrop(t){/* no city/moon filler: scene itself is full-bleed */}
 function drawMap(map,t){
- // full-frame snowy ground environment: no empty dark sides around diamond
+ // rectangular management-game room: back wall + floor fill whole frame
  verts=[];
- quad([0,0],[820,0],[820,1340],[0,1340],[.13,.20,.36,1]);
- quad([0,980],[820,760],[820,1340],[0,1340],[.16,.24,.42,1]);
- flush(0);
- [[70,300,'pine',110],[750,340,'pine',110],[60,760,'lamp',54],[765,800,'lamp',54],
-  [90,1120,'bench',110],[730,1160,'pine',120],[410,120,'lamp',48]].forEach(([x,y,n,w])=>drawSprite(n,x,y,w));
- verts=[];
- quad(iso(-1.6,-1.6),iso(21.6,-1.6),iso(21.6,13.6),iso(-1.6,13.6),[.20,.30,.48,1]);
- quad(iso(-1.6,13.6),iso(21.6,13.6),[iso(21.6,13.6)[0],iso(21.6,13.6)[1]+26],[iso(-1.6,13.6)[0],iso(-1.6,13.6)[1]+26],[.13,.20,.36,1]);
+ quad([0,0],[780,0],[780,1500],[0,1500],[.16,.24,.38,1]);
+ quad([0,0],[780,0],[780,118],[0,118],[.30,.42,.60,1]);
+ quad([0,1462],[780,1462],[780,1500],[0,1500],[.22,.30,.44,1]);
+ quad([0,118],[20,118],[20,1462],[0,1462],[.24,.34,.50,1]);
+ quad([760,118],[780,118],[780,1462],[760,1462],[.24,.34,.50,1]);
  flush(0);
  // textured floor tiles: plank / carpet / grout detail per material
  map.tiles.forEach(tile=>{const c=MAT[tile.mat]||MAT.wood;
@@ -1730,47 +1726,41 @@ function drawMap(map,t){
    // inset detail diamond (rug/plank sheen)
    const cx=(a[0]+cc[0])/2,cy=(a[1]+cc[1])/2;
    if(tile.mat==='wood'||tile.mat==='wood2'){
-     quad([cx-TW*.72,cy],[cx,cy-TH*.72],[cx+TW*.72,cy],[cx,cy+TH*.72],shadeCol(c,f*1.07));
-     quad([a[0]+4,a[1]+2],[b[0]-4,b[1]+2],[b[0]-4,b[1]+4],[a[0]+4,a[1]+4],shadeCol(c,.72))}
+     quad([a[0]+3,a[1]+4],[b[0]-3,a[1]+4],[b[0]-3,cc[1]-4],[a[0]+3,cc[1]-4],shadeCol(c,f*1.06));
+     quad([a[0]+3,cy-2],[b[0]-3,cy-2],[b[0]-3,cy+2],[a[0]+3,cy+2],shadeCol(c,.78))}
    else if(tile.mat==='carpet'||tile.mat==='carpet2'||tile.mat==='bedroom'){
-     quad([cx-TW*.8,cy],[cx,cy-TH*.8],[cx+TW*.8,cy],[cx,cy+TH*.8],shadeCol(c,f*1.1))}
+     quad([a[0]+4,a[1]+5],[b[0]-4,a[1]+5],[b[0]-4,cc[1]-5],[a[0]+4,cc[1]-5],shadeCol(c,f*1.09))}
    else{ // tile/kitchen/market/gym grout cross
-     quad([cx-TW*.85,cy-1],[cx+TW*.85,cy-1],[cx+TW*.85,cy+1],[cx-TW*.85,cy+1],shadeCol(c,.78));
-     quad([cx-1,cy-TH*.85],[cx+1,cy-TH*.85],[cx+1,cy+TH*.85],[cx-1,cy+TH*.85],shadeCol(c,.82))}});
+     quad([a[0]+2,a[1]+2],[b[0]-2,a[1]+2],[b[0]-2,cc[1]-2],[a[0]+2,cc[1]-2],shadeCol(c,f*1.05));
+     quad([cx-1,a[1]+3],[cx+1,a[1]+3],[cx+1,cc[1]-3],[cx-1,cc[1]-3],shadeCol(c,.80))}});
  flush(0);
  // back perimeter walls: panelled, warm windows with frames + glow
  verts=[];
- for(let x=0;x<GW;x++){const a=iso(x,0,72),b=iso(x+1,0,72),c=iso(x+1,0,0),d=iso(x,0,0);
+ for(let x=0;x<GW;x++){const a=iso(x,0,118),b=iso(x+1,0,118),c=iso(x+1,0,0),d=iso(x,0,0);
    quad(a,b,c,d,x%2?[.36,.46,.62,1]:[.40,.50,.66,1]);
-   const p1=iso(x,0,20),p2=iso(x+1,0,20);
-   quad(p1,p2,[p2[0],p2[1]+20],[p1[0],p1[1]+20],[.45,.34,.24,1]); // wood wainscot
-   if(x%2===0){const w1=iso(x+.18,0,62),w2=iso(x+.82,0,62),w3=iso(x+.82,0,30),w4=iso(x+.18,0,30);
+   const p1=iso(x,0,34),p2=iso(x+1,0,34);
+   quad(p1,p2,[p2[0],p2[1]+34],[p1[0],p1[1]+34],[.45,.34,.24,1]); // wood wainscot
+   if(x%2===0){const w1=iso(x+.18,0,104),w2=iso(x+.82,0,104),w3=iso(x+.82,0,48),w4=iso(x+.18,0,48);
      quad(w1,w2,w3,w4,[1,.84,.55,.95]);
-     const m1=iso(x+.5,0,62),m2=iso(x+.5,0,30);
+     const m1=iso(x+.5,0,104),m2=iso(x+.5,0,48);
      quad([m1[0]-2,m1[1]],[m1[0]+2,m1[1]],[m2[0]+2,m2[1]],[m2[0]-2,m2[1]],[.25,.32,.45,1])}}
- for(let y=0;y<GH;y++){const a=iso(0,y,72),b=iso(0,y+1,72),c=iso(0,y+1,0),d=iso(0,y,0);
-   quad(a,b,c,d,y%2?[.30,.40,.56,1]:[.34,.44,.60,1]);
-   const p1=iso(0,y,20),p2=iso(0,y+1,20);
-   quad(p1,p2,[p2[0],p2[1]+20],[p1[0],p1[1]+20],[.40,.30,.21,1]);
-   if(y%2===0){const w1=iso(0,y+.18,62),w2=iso(0,y+.82,62),w3=iso(0,y+.82,30),w4=iso(0,y+.18,30);
-     quad(w1,w2,w3,w4,[.82,.90,1,.92])}}
  // interior glass walls with top rail, doors are gaps
  map.walls.forEach(k=>{const[x,y,nx,ny]=k.split(',').map(Number);
    let a,b;
-   if(nx===x+1){a=iso(nx,y,38);b=iso(nx,y+1,38)}
-   else{a=iso(x,ny,38);b=iso(x+1,ny,38)}
-   quad(a,b,[b[0],b[1]+38],[a[0],a[1]+38],[.62,.76,.90,.34]);
+   if(nx===x+1){a=iso(nx,y,54);b=iso(nx,y+1,54)}
+   else{a=iso(x,ny,54);b=iso(x+1,ny,54)}
+   quad(a,b,[b[0],b[1]+54],[a[0],a[1]+54],[.62,.76,.90,.34]);
    quad([a[0],a[1]-3],[b[0],b[1]-3],[b[0],b[1]+2],[a[0],a[1]+2],[.85,.70,.42,.9])});
  flush(0);
  // furniture, decor and people y-sorted by foot position (x+y):
  // whoever stands in front (larger foot sum) is drawn last, never covered.
  const items=[];
  map.rooms.forEach(r=>{if(/洗手|淋浴|洗衣|蔬果|肉品|飲料|日用品|收銀/.test(r[0]))return;
-   items.push({k:'d',d:r[1]+.7+r[2]+r[4]-.7,x:r[1]+.7,y:r[2]+r[4]-.7});
-   items.push({k:'d',d:r[1]+r[3]-.7+r[2]+.7,x:r[1]+r[3]-.7,y:r[2]+.7});
-   items.push({k:'l',d:r[1]+r[3]/2+r[2]+r[4]-.5,x:r[1]+r[3]/2,y:r[2]+r[4]-.5})});
- map.furn.forEach(f=>items.push({k:'f',d:f.x+f.y+f.w+f.h,f}));
- ents.forEach(e=>items.push({k:'e',d:e.x+e.y+1.02,e}));
+   items.push({k:'d',d:r[2]+r[4]-.7,x:r[1]+.7,y:r[2]+r[4]-.7});
+   items.push({k:'d',d:r[2]+.7,x:r[1]+r[3]-.7,y:r[2]+.7});
+   items.push({k:'l',d:r[2]+r[4]-.5,x:r[1]+r[3]/2,y:r[2]+r[4]-.5})});
+ map.furn.forEach(f=>items.push({k:'f',d:f.y+f.h,f}));
+ ents.forEach(e=>items.push({k:'e',d:e.y+1.02,e}));
  items.sort((a,b)=>a.d-b.d);
  items.forEach(it=>{if(it.k==='f')drawFurn(it.f,t);
    else if(it.k==='d'){const p=iso(it.x,it.y,0);drawSprite('plant',p[0],p[1]+6,64)}
@@ -1778,19 +1768,19 @@ function drawMap(map,t){
    else drawPerson(it.e,t)});
  // warm lamp glows per room
  verts=[];
- map.rooms.forEach((r,i)=>{const p=iso(r[1]+r[3]/2,r[2]+r[4]/2,76);
+ map.rooms.forEach((r,i)=>{const p=iso(r[1]+r[3]/2,r[2]+r[4]/2,40);
    quad([p[0]-86,p[1]-30],[p[0]+86,p[1]-30],[p[0]+86,p[1]+30],[p[0]-86,p[1]+30],
      [1,.78,.42,.08+.02*Math.sin(t*2+i)])});
  flush(0);
 }
 function drawPerson(e,t){
  const p=iso(e.x+.5,e.y+.5,0);
- const h=e.lead?114:100,w=h*.52;
+ const h=e.lead?142:126,w=h*.52;
  const bob=e.walking?Math.abs(Math.sin(t*11+e.bob))*6:Math.sin(t*1.8+e.bob)*1.4;
  const squash=e.sitting?.86:1;
  verts=[];
- quad([p[0]-22,p[1]],[p[0],p[1]-9],[p[0]+22,p[1]],[p[0],p[1]+9],[0,0,0,.35]);
- if(selectedId===e.id)quad([p[0]-30,p[1]],[p[0],p[1]-13],[p[0]+30,p[1]],[p[0],p[1]+13],[.97,.72,.2,.55]);
+ quad([p[0]-26,p[1]-7],[p[0]+26,p[1]-7],[p[0]+26,p[1]+7],[p[0]-26,p[1]+7],[0,0,0,.35]);
+ if(selectedId===e.id)quad([p[0]-34,p[1]-9],[p[0]+34,p[1]-9],[p[0]+34,p[1]+9],[p[0]-34,p[1]+9],[.97,.72,.2,.55]);
  flush(0);
  const src=A[e.sprite];if(!src)return;const tx=tex(src);if(!tx.ready)return;
  const x0=p[0]-w/2,y0=p[1]-h*squash-bob,y1=p[1]-bob*.3;
@@ -1800,67 +1790,61 @@ function drawPerson(e,t){
  flush(1,tx);
 }
 function drawHQ(t){
- // refined dollhouse cutaway sprite (generated), people live on its floors
+ // rectangular dollhouse cutaway fills the whole frame (sprite cropped, no void)
  verts=[];
- quad([0,1362],[860,1362],[860,1420],[0,1420],[.14,.22,.40,1]);
+ quad([0,0],[780,0],[780,1500],[0,1500],[.13,.22,.40,1]);
  flush(0);
- const ok=drawSprite('hqcut',430,1380,800);
- if(!ok){verts=[];quad([90,180],[770,180],[770,1360],[90,1360],[.3,.45,.65,.9]);flush(0)}
- // SnowRealm sign glow above roof
- // floor bands inside cutaway sprite (fractions of sprite height)
+ const ok=drawSprite('hqcut',390,1500,1020);
+ if(!ok){verts=[];quad([0,0],[780,0],[780,1500],[0,1500],[.3,.45,.65,.9]);flush(0)}
  const floors=['6F','5F','4F','3F','2F','1F'];
  const band={'6F':.285,'5F':.405,'4F':.525,'3F':.645,'2F':.775,'1F':.905};
- const top=1380-800*(SPR.hqcut?SPR.hqcut[1]/SPR.hqcut[0]:1.47);
- ents.slice().sort((a,b)=>((['6F','5F','4F','3F','2F','1F'].indexOf(a.floor||'1F'))-(['6F','5F','4F','3F','2F','1F'].indexOf(b.floor||'1F')))).forEach(e=>{
-   const fy=top+(1380-top)*(band[e.floor||'1F']||.9);
-   const px=250+((e.x*7+e.y*13)%340),py=fy;
-   const h=e.lead?66:56,w=h*.52,bob=Math.sin(t*2+e.bob)*1.5;
-   verts=[];quad([px-14,py],[px,py-6],[px+14,py],[px,py+6],[0,0,0,.35]);flush(0);
+ const top=1500-1020*(SPR.hqcut?SPR.hqcut[1]/SPR.hqcut[0]:1.47);
+ ents.slice().sort((a,b)=>(floors.indexOf(a.floor||'1F')-floors.indexOf(b.floor||'1F'))).forEach(e=>{
+   const fy=top+(1500-top)*(band[e.floor||'1F']||.9);
+   const px=150+((e.x*37+e.y*53)%480),py=fy;
+   const h=e.lead?76:64,w=h*.52,bob=Math.sin(t*2+e.bob)*1.5;
+   verts=[];quad([px-16,py-5],[px+16,py-5],[px+16,py+5],[px-16,py+5],[0,0,0,.35]);flush(0);
    const src=A[e.sprite];if(!src)return;const tx=tex(src);if(!tx.ready)return;
    verts=[px-w/2,py-h-bob,0,0,1,1,1,1, px+w/2,py-h-bob,1,0,1,1,1,1, px+w/2,py,1,1,1,1,1,1,
           px-w/2,py-h-bob,0,0,1,1,1,1, px+w/2,py,1,1,1,1,1,1, px-w/2,py,0,1,1,1,1,1];
    flush(1,tx)});
 }
 function drawPark(t){
+ // rectangular park ground fills frame: snow lawn, roads, buildings, paths
  verts=[];
- quad([0,0],[820,0],[820,1340],[0,1340],[.72,.79,.90,1]);
- quad([0,1020],[820,820],[820,1340],[0,1340],[.66,.74,.87,1]);
+ quad([0,0],[780,0],[780,1500],[0,1500],[.76,.82,.92,1]);
  flush(0);
- [[70,280,'pine',120],[750,320,'pine',120],[80,1180,'lamp',56],[740,1200,'bench',110]].forEach(([x,y,n,w])=>drawSprite(n,x,y,w));
- verts=[];
- quad(iso(-1.6,-1.6),iso(21.6,-1.6),iso(21.6,13.6),iso(-1.6,13.6),[.78,.84,.94,1]);
- flush(0);
- // snow ground with cobble paths, sparkle, winter grass patches
  verts=[];
  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
-   const path=(y===6||x===10);
+   const path=(y===6||x===10||y===10);
    const c=path?MAT.path:((x*3+y*7)%9===0?MAT.grass:MAT.snow);
    const a=iso(x,y),b=iso(x+1,y),cc=iso(x+1,y+1),d=iso(x,y+1);
    quad(a,b,cc,d,shadeCol(c,path?((x+y)%2?.94:1.05):((x+y)%2?.985:1.015)));
-   const cx=(a[0]+cc[0])/2,cy=(a[1]+cc[1])/2;
-   if(path)quad([cx-14,cy],[cx,cy-7],[cx+14,cy],[cx,cy+7],shadeCol(c,.82));
-   else if((x*13+y*29)%4===0)quad([cx-5,cy],[cx,cy-3],[cx+5,cy],[cx,cy+3],[1,1,1,.8])}
+   if(path)quad([a[0]+4,a[1]+50],[b[0]-4,a[1]+50],[b[0]-4,a[1]+58],[a[0]+4,a[1]+58],shadeCol(c,.82))}
+ // extend ground to frame edges (top plaza + bottom road)
+ quad([0,0],[780,0],[780,118],[0,118],[.80,.86,.94,1]);
+ quad([0,1462],[780,1462],[780,1500],[0,1500],[.58,.55,.50,1]);
+ quad([0,118],[20,118],[20,1462],[0,1462],[.80,.86,.94,1]);
+ quad([760,118],[780,118],[780,1462],[760,1462],[.80,.86,.94,1]);
  flush(0);
- // buildings as refined sprites, y-sorted with props and people
  const items=[
-  {s:'bldlab',x:5,y:2.2,w:185},{s:'bldbuild',x:15.4,y:2.2,w:185},
-  {s:'bldhq',x:10,y:4.2,w:235},{s:'bldmarket',x:5,y:7.6,w:200},
-  {s:'blddorm',x:15.2,y:7.6,w:205},{s:'bldacademy',x:10,y:9.6,w:180}];
+  {s:'bldlab',x:4.6,y:2.4,w:230},{s:'bldbuild',x:15.4,y:2.4,w:230},
+  {s:'bldhq',x:10,y:4.6,w:300},{s:'bldmarket',x:4.6,y:8.2,w:250},
+  {s:'blddorm',x:15.4,y:8.2,w:255},{s:'bldacademy',x:10,y:10.6,w:230}];
  const props=[
-  {s:'pond',x:3.6,y:10.2,w:155},{s:'pines',x:16.6,y:10.2,w:155},
-  {s:'lamp',x:8.6,y:6.4,w:40},{s:'lamp',x:11.4,y:6.4,w:40},
-  {s:'lamp',x:10,y:8.8,w:40},{s:'bench',x:8.2,y:7.4,w:72},
-  {s:'bench',x:12,y:5.2,w:72},{s:'pine',x:1.2,y:5.6,w:72},
-  {s:'pine',x:18.8,y:5.8,w:72},{s:'cafetable',x:12.6,y:7.6,w:76}];
- const all=items.concat(props).map(o=>({o,d:o.x+o.y}))
-   .concat(ents.map(e=>({e,d:e.x+e.y+1.2})));
+  {s:'pond',x:3.4,y:10.8,w:180},{s:'pines',x:16.6,y:10.8,w:180},
+  {s:'lamp',x:8.6,y:6.4,w:46},{s:'lamp',x:11.4,y:6.4,w:46},
+  {s:'lamp',x:10,y:8.8,w:46},{s:'bench',x:8.2,y:7.4,w:84},
+  {s:'bench',x:12,y:5.2,w:84},{s:'pine',x:1.2,y:5.6,w:84},
+  {s:'pine',x:18.8,y:5.8,w:84},{s:'cafetable',x:12.6,y:7.6,w:88}];
+ const all=items.concat(props).map(o=>({o,d:o.y}))
+   .concat(ents.map(e=>({e,d:e.y+1.2})));
  all.sort((a,b)=>a.d-b.d);
  all.forEach(it=>{
    if(it.e){drawPerson(it.e,t);return}
    const p=iso(it.o.x,it.o.y,0);
-   if(!drawSprite(it.o.s,p[0],p[1]+26,it.o.w)){
+   if(!drawSprite(it.o.s,p[0],p[1]+30,it.o.w)){
      verts=[];box(it.o.x-1.5,it.o.y-1,3,2,120,[.35,.48,.66]);flush(0)}});
- // lamp warm glows
  verts=[];
  [[8.6,6.4],[11.4,6.4],[10,8.8]].forEach(([x,y],i)=>{const p=iso(x,y,86);
    quad([p[0]-52,p[1]-20],[p[0]+52,p[1]-20],[p[0]+52,p[1]+20],[p[0]-52,p[1]+20],
