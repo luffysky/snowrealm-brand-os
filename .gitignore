@@ -1,0 +1,7 @@
+node_modules/
+.next/
+.env*
+dist/
+*.zip
+.DS_Store
+__pycache__/
