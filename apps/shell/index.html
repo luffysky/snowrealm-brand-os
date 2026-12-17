@@ -23,7 +23,7 @@ body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-
 .tabs button{min-width:0;overflow:hidden;padding:10px 1px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(8,20,38,.72);backdrop-filter:blur(6px);color:#fff;font-size:11px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:2px;white-space:nowrap;letter-spacing:0}
 .tabs button svg{width:13px;height:13px;flex:none}
 .tabs button.on{background:#f7b733;color:#1a1405;border-color:#f7b733}
-.emp{position:absolute;transform:translate(-50%,-100%);text-align:center;cursor:pointer;z-index:8;transition:left 2.6s linear,top 1.6s ease,opacity .5s;display:flex;flex-direction:column;align-items:center}
+.emp.crowd img{height:64px}.emp.crowd .nm{font-size:15px;padding:2px 8px}.emp{position:absolute;transform:translate(-50%,-100%);text-align:center;cursor:pointer;z-index:8;transition:left 2.6s linear,top 1.6s ease,opacity .5s;display:flex;flex-direction:column;align-items:center}
 .emp img{height:96px;display:block;margin:auto;filter:drop-shadow(0 5px 6px rgba(0,0,0,.55));animation:bob 2.8s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 .emp .nm{order:-1;display:inline-block;margin-bottom:3px;padding:3px 10px;border-radius:999px;background:rgba(8,20,38,.88);border:2px solid;font-size:21px;line-height:1.25;font-weight:800;white-space:nowrap}
@@ -163,6 +163,61 @@ let lastShift=shiftIdx();
 setInterval(()=>{const cur=shiftIdx();if(cur!==lastShift){lastShift=cur;
  if(view==='hq')say2('交接班：'+SHIFTS[cur][0]+'（'+SHIFTS[cur][1]+'）到班，上一班已下班離場回家休息。');
  render()}},60000);
+
+// ===== 80+ staff expansion: departments x posts x 3 shifts =====
+// 28 posts x 3 shifts = 84 staff + chairman/CEO = 86 people.
+// On duty about 28 in building; off duty leave and never call AI.
+const DEPARTMENTS=[
+ ['總指揮','6F',['總指揮','專案經理']],
+ ['客戶經理','5F',['客戶經理','客戶成功']],
+ ['研究','3F',['研究員','競品分析']],
+ ['策略','3F',['品牌策略師','行銷策略']],
+ ['文案','2F',['文案','內容編輯']],
+ ['社群','2F',['社群經理','短影音企劃']],
+ ['設計','2F',['視覺設計','UI設計']],
+ ['廣告','4F',['廣告投手','媒體企劃']],
+ ['SEO/GEO','4F',['SEO/GEO專員','內容SEO']],
+ ['數據CRM','4F',['數據分析師','CRM專員']],
+ ['品管','5F',['品管','校對']],
+ ['財務','4F',['財務','會計']],
+ ['人資','5F',['人資','培訓專員']],
+ ['行政','1F',['行政','前台接待']],
+ ['工程','4F',['前端工程師','後端工程師']],
+ ['客服','1F',['客服','社群客服']]];
+const NAME_A=['小','阿','大','老','新','安','樂','晴','晨','星','月','雪','雲','風','海','山','林','江','河','湖','光','影','夢','心','言','書','詩','畫','歌','舞'];
+const NAME_B=['安','平','樂','康','寧','遠','達','明','亮','清','澈','然','怡','悅','欣','歡','喜','福','祿','壽','禧','祥','瑞','吉','利','和','順','通','達','成','功','業','強','盛','昌','隆','興','旺','發','財'];
+const TRAITS=['細心可靠','反應快','愛聊天','專注力強','幽默感好','條理分明','好奇心旺','沉穩冷靜','熱心助人','點子多','執行力強','觀察敏銳'];
+const POST_LEAD={總指揮:'heng',客戶經理:'kui',研究員:'mo',品牌策略師:'gao',文案:'qing',社群經理:'tang',廣告投手:'leo','SEO/GEO專員':'bai',數據分析師:'suan',品管:'gu'};
+const ALL_STAFF=[];let nameSeed=0;
+function genName(){let n;do{n=NAME_A[nameSeed%NAME_A.length]+NAME_B[Math.floor(nameSeed/NAME_A.length)%NAME_B.length]+(nameSeed>=NAME_A.length*NAME_B.length?Math.floor(nameSeed/(NAME_A.length*NAME_B.length)):'');nameSeed++}while(ALL_STAFF.some(x=>x.name===n));return n}
+DEPARTMENTS.forEach(([dept,floor,posts])=>posts.forEach(post=>{
+ for(let sh=0;sh<3;sh++){
+  const leadId=POST_LEAD[post];
+  let name,desc;
+  if(leadId&&sh===0){name=SHIFT_STAFF[leadId][0][0];desc=SHIFT_STAFF[leadId][0][1]}
+  else if(leadId){name=SHIFT_STAFF[leadId][sh][0];desc=SHIFT_STAFF[leadId][sh][1]}
+  else{name=genName();desc=TRAITS[(nameSeed+sh)%TRAITS.length]+'，'+post+'擔當'}
+  ALL_STAFF.push({name,dept,post,floor,shift:sh,desc,sprite:leadId||['kui','qing','tang','mo','leo','bai','suan','gu','gao','heng'][ALL_STAFF.length%10]});
+ }}));
+function onDutyStaff(){return ALL_STAFF.filter(x=>x.shift===shiftIdx())}
+let rosterQ='',rosterDept='全部';
+window.setRosterQ=v=>{rosterQ=v;page('roster')};
+window.setRosterDept=v=>{rosterDept=v;page('roster')};
+function addCrowd(){
+ // Extra on-duty staff as smaller figures spread across floors (hq) or this floor.
+ const mains=new Set(EMP.slice(2).map(e=>onDutyName(e[0])));
+ const extra=onDutyStaff().filter(x=>!mains.has(x.name));
+ const floorY={'1F':966,'2F':838,'3F':724,'4F':604,'5F':462,'6F':338,RF:216};
+ extra.forEach((x,i)=>{
+  if(view!=='hq'&&view!==x.floor)return;
+  const d=document.createElement('div');d.className='emp crowd';
+  const fx=240+((i*67)%540), fy=view==='hq'?floorY[x.floor]:(760+((i*53)%420));
+  d.style.left=fx+'px';d.style.top=fy+'px';d.style.zIndex=6;
+  d.innerHTML='<div class="shadow"></div><img src="'+A[x.sprite]+'" style="filter:hue-rotate('+((i*47)%360)+'deg) saturate(.85)" alt=""><span class="nm">'+esc(x.name)+'</span>';
+  d.title=x.dept+'・'+x.post+'・'+SHIFTS[x.shift][0];
+  d.onclick=ev=>{ev.stopPropagation();say2(x.name+'（'+x.dept+'・'+x.post+'・'+SHIFTS[x.shift][0]+'當班）：'+x.desc)};
+  layer.appendChild(d)});
+}
 const FLOORS={'RF':{x:[470,700],y:340},'3F':{x:[355,715],y:505},'2F':{x:[375,675],y:720},'1F':{x:[360,700],y:910}};
 const ELEVATOR_X=600;
 // L2 furniture spots per employee: [x%, y%(feet), depthScale] — desk/sofa/whiteboard/kitchen, staggered depth
@@ -275,7 +330,7 @@ function render(){fitStage();
  if(view==='hq'){bg.src=A.hq;;crumb('園區','總部 6層+RF','L1・每層200㎡');
   addRooms(false);
   EMP.forEach(e=>{const el=empEl(e);empEls[e[0]]=el;layer.appendChild(el)});
-  addProps();addBall();placeByState();return}
+  addCrowd();addProps();addBall();placeByState();return}
  // floor closeup
  bg.src=A[{'1F':'f1','2F':'f2','3F':'f3','4F':'f4','5F':'f5','6F':'f6','RF':'frf'}[view]]||A.room;;crumb('園區 › 總部',view,FLOOR_AREA[view]||'L2');
  addRooms(true);
@@ -283,7 +338,7 @@ function render(){fitStage();
  here.forEach(e=>{const s=SPOT[e[0]]||[50,66,.85];const c=[...e];c[5]=s[0];c[6]=s[1];
   const el=empEl(c,true);el.style.setProperty('--s',s[2]);
   el.style.zIndex=8+Math.round(s[1]/8);empEls[e[0]]=el;layer.appendChild(el)});
- addProps(true);addBall();placeByState();
+ addCrowd();addProps(true);addBall();placeByState();
 }
 function addRooms(big){(ROOMS[view]||[]).forEach(([name,x,y])=>{const r=document.createElement('div');
  r.className='room'+(big?' big':'');r.style.left=x+'px';r.style.top=y+'px';r.textContent=name;layer.appendChild(r)})}
@@ -464,7 +519,7 @@ loadState();
 function head(){const working=tasks.filter(t=>t.s==='進行中').length,
  wait=tasks.filter(t=>t.s==='待批准').length;
  return '<div class="kicker">造界所 × SnowRealm・Brand OS</div><h1>AI 品牌公司<em>運作中</em></h1>'+
-  '<div class="sub">當班 '+SHIFTS[shiftIdx()][0]+'（'+SHIFTS[shiftIdx()][1]+'）10 人・'+working+' 位工作中・'+wait+' 件等董事長批准・共 '+tasks.length+' 個任務</div>'+
+  '<div class="sub">當班 '+SHIFTS[shiftIdx()][0]+'（'+SHIFTS[shiftIdx()][1]+'）'+onDutyStaff().length+' 人・'+working+' 位工作中・'+wait+' 件等董事長批准・共 '+tasks.length+' 個任務</div>'+
  '<div class="sub">模式：'+(connState==='connected'?('connected（Neon）・最後更新 '+(lastSync?lastSync.toLocaleTimeString('zh-TW'):'—')):'demo（本機示範資料，動畫不代表真執行） <button class="btn ghost" onclick="loadState()">重試連線</button>')+'</div>'+
  '<div class="note">展示與操作外殼：未直連廣告／CRM 後台、不保證成效。範例用造界所自己跑一輪，不捏造客戶或營收。報價、對外發布與預算一律等董事長批准。雪幣為虛擬貨幣，不可兌換真實金錢。</div>'}
 function menuCard(icon,title,sub,page){return '<div class="menu-card" onclick="page(\''+page+'\')">'+
@@ -490,7 +545,7 @@ home:()=>head()+
  menuCard(ICON.brain,'brand-profile・月報','共用品牌檔案','profile')+
  menuCard(ICON.scroll,'公司規章','組織、獎懲、摸魚條款','rules')+
  menuCard(ICON.snow,'雪幣薪資','虛擬薪資與排行','coins')+
- menuCard(ICON.users,'員工名冊・班表','32 人三班輪班，當班名單','roster')+
+ menuCard(ICON.users,'員工名冊・班表','86 人三班輪班，當班名單','roster')+
  '<div class="card"><b>世界系統</b><p class="meta">天氣</p><div class="seg">'+
  ['雪','雨','風','霧','晴'].map(w=>'<button class="'+(weatherMode===w?'on':'')+'" onclick="setWeather(\''+w+'\');page(\'home\')">'+w+'</button>').join('')+
  '</div><p class="meta">量子模式（疊加態／糾纏／薛丁格的貓）</p><div class="seg">'+
@@ -542,10 +597,12 @@ coins:()=>head()+'<h2>雪幣薪資（SnowCoin）</h2>'+
   return '<div class="card rank"><span class="no">'+(i+1)+'</span><img src="'+A[e[0]]+
   '" style="height:64px"><div><b>'+esc(n)+'</b> <span class="meta">'+esc(e[2])+'</span>'+
   '<div class="meta">月薪 '+c.toLocaleString()+' 雪幣</div></div><span class="bal">'+c.toLocaleString()+'</span></div>'}).join(''),
-roster:()=>head()+'<h2>員工名冊（32 人・三班輪班）</h2><p class="sub">每崗位 3 人輪班：早班 08-16／中班 16-24／夜班 00-08（台北時間）。目前當班：<b>'+SHIFTS[shiftIdx()][0]+'</b>。休息員工已離場回家，不碰不花不呼叫任何 AI；任務自動轉交同崗位當班者。</p>'+
- EMP.slice(0,2).map(e=>'<div class="card"><div class="row"><img src="'+A[e[0]]+'"><div><b>'+esc(e[1])+'</b> <span class="meta">'+esc(e[2])+'・彈性工時</span><p class="meta">'+esc(e[8])+'</p></div></div></div>').join('')+
- EMP.slice(2).map(e=>'<div class="stage">'+esc(e[2])+'・'+esc(e[3])+'・'+esc(e[4])+'</div>'+
-  SHIFT_STAFF[e[0]].map(([n,desc],i)=>'<div class="card"><div class="row"><img src="'+A[e[0]]+'"><div><b>'+esc(n)+'</b> <span class="meta">'+SHIFTS[i][0]+' '+SHIFTS[i][1]+(i===shiftIdx()?'・<b style="color:#2fd4c4">當班中</b>':'・休息離場')+'</span><p class="meta">'+esc(desc)+'</p></div></div></div>').join('')).join('')};
+roster:()=>{const list=ALL_STAFF.filter(x=>(rosterDept==='全部'||x.dept===rosterDept)&&(!rosterQ||x.name.includes(rosterQ)||x.post.includes(rosterQ)));
+ return head()+'<h2>員工名冊（'+(ALL_STAFF.length+2)+' 人・三班輪班）</h2><p class="sub">16 部門 28 崗位，每崗位 3 人輪班 8 小時（早 08-16／中 16-24／夜 00-08 台北時間）。目前當班 <b>'+SHIFTS[shiftIdx()][0]+' '+onDutyStaff().length+' 人</b>在大樓；休息 '+(ALL_STAFF.length-onDutyStaff().length)+' 人已離場回家，不碰不花不呼叫任何 AI，任務轉交同崗位當班者。</p>'+
+ '<input placeholder="搜尋名字或崗位" value="'+esc(rosterQ)+'" onchange="setRosterQ(this.value)">'+
+ '<div class="seg" style="flex-wrap:wrap">'+['全部'].concat(DEPARTMENTS.map(d=>d[0])).map(d=>'<button class="'+(rosterDept===d?'on':'')+'" onclick="setRosterDept(\''+d+'\')">'+d+'</button>').join('')+'</div>'+
+ EMP.slice(0,2).map(e=>'<div class="card"><div class="row"><img src="'+A[e[0]]+'"><div><b>'+esc(e[1])+'</b> <span class="meta">'+esc(e[2])+'・彈性工時</span></div></div></div>').join('')+
+ list.map(x=>'<div class="card"><div class="row"><img src="'+A[x.sprite]+'"><div><b>'+esc(x.name)+'</b> <span class="meta">'+esc(x.dept)+'・'+esc(x.post)+'・'+x.floor+'・'+SHIFTS[x.shift][0]+' '+SHIFTS[x.shift][1]+(x.shift===shiftIdx()?'・<b style="color:#2fd4c4">當班中</b>':'・休息離場')+'</span><p class="meta">'+esc(x.desc)+'</p></div></div></div>').join('')}};
 let purpose='成交';
 window.setPurpose=p=>{purpose=p;pExp.className=p==='曝光'?'on':'';pDeal.className=p==='成交'?'on':''};
 window.page=p=>{drawer.innerHTML='<button class="round" style="float:right" onclick="drawer.classList.remove(\'open\')">'+
