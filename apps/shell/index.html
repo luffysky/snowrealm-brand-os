@@ -192,6 +192,7 @@ const IDLE_SPOTS={'1F':[{name:'茶水間',x:74},{name:'沙發',x:58},{name:'會�
  '2F':[{name:'白板區',x:68},{name:'沙發',x:50}],
  '3F':[{name:'窗邊',x:39},{name:'沙發',x:58}],
  'RF':[{name:'天台沙發',x:68},{name:'涼亭',x:54}]};
+const ELEVATOR_X=72; // fixed shaft inside cutaway, within all floor ranges
 const clampX=(f,x)=>Math.max(FLOORS[f].min,Math.min(FLOORS[f].max,x));
 function moveTo(rec,floor,x){const F=FLOORS[floor];x=clampX(floor,x);
  const img=rec.el.querySelector('img');
@@ -200,36 +201,42 @@ function moveTo(rec,floor,x){const F=FLOORS[floor];x=clampX(floor,x);
  rec.el.style.transition='left '+dur+'s linear,top '+dur+'s linear,opacity .45s';
  rec.el.style.left=x+'%';rec.el.style.top=F.y+'%';
  rec.x=x;rec.y=F.y;rec.floor=floor;return dur;}
-// cross-floor: fade out at stair side, reappear on target floor (no diagonal through walls)
-function moveFloor(rec,floor,x,done){const F=FLOORS[floor];
- rec.el.style.transition='opacity .45s';rec.el.style.opacity='0';
- setTimeout(()=>{rec.el.style.transition='none';
-  rec.x=clampX(floor,x);rec.y=F.y;rec.floor=floor;
-  rec.el.style.left=rec.x+'%';rec.el.style.top=F.y+'%';
-  requestAnimationFrame(()=>{rec.el.style.transition='opacity .45s';
-   const vf=VIEWS[view];rec.el.style.opacity=vf.park?'0':(!vf.floor||rec.e[4]===vf.floor)?'1':'.16';if(done)done();});},480);}
+// cross-floor via elevator: walk to shaft -> fade (doors) -> appear at target shaft -> walk on
+function moveFloor(rec,floor,x,done){
+ const dur=moveTo(rec,rec.floor,ELEVATOR_X); // walk to elevator on current floor
+ setTimeout(()=>{rec.el.style.transition='opacity .45s';rec.el.style.opacity='0';
+  setTimeout(()=>{const F=FLOORS[floor];
+   rec.el.style.transition='none';
+   rec.x=ELEVATOR_X;rec.y=F.y;rec.floor=floor;
+   rec.el.style.left=ELEVATOR_X+'%';rec.el.style.top=F.y+'%';
+   requestAnimationFrame(()=>{rec.el.style.transition='opacity .45s';
+    const vf=VIEWS[view];
+    rec.el.style.opacity=vf.park?'0':(!vf.floor||rec.e[4]===vf.floor)?'1':'.16';
+    setTimeout(()=>{moveTo(rec,floor,x);if(done)done();},480);});},480);
+ },dur*1000+250);}
 function bubble(rec,show){rec.el.querySelector('.bubble').style.display=show?'block':'none';}
 function step(rec){const e=rec.e,home=e[4];let wait=5200+Math.random()*5200;
  if(e[0]==='gu'){const floors=['1F','2F','3F','RF'];
   const f=floors[Math.floor(Math.random()*floors.length)];
   const F=FLOORS[f],x=F.min+Math.random()*(F.max-F.min);
-  if(f!==rec.floor)moveFloor(rec,f,F.max-3,()=>moveTo(rec,f,x));
+  if(f!==rec.floor)moveFloor(rec,f,x);
   else moveTo(rec,f,x);
   rec.mode='patrol:'+f;}
  else{const pending=tasks.find(t=>t.s==='待批准'&&t.who===e[1]);
   const r=Math.random();
   if(pending&&r<.6){ // queue on 3F via fade, inside 3F office range
-   if(rec.floor!=='3F')moveFloor(rec,'3F',FLOORS['3F'].max-3,
-    ()=>moveTo(rec,'3F',42+Math.random()*8));
+   if(rec.floor!=='3F')moveFloor(rec,'3F',42+Math.random()*8);
    else moveTo(rec,'3F',42+Math.random()*8);
    rec.mode='queue';}
+  else if(r<.3){const fl=Object.keys(IDLE_SPOTS);
+   const f=fl[Math.floor(Math.random()*fl.length)];
+   const s=IDLE_SPOTS[f][Math.floor(Math.random()*IDLE_SPOTS[f].length)];
+   const tx=s.x+(Math.random()*4-2);
+   if(f!==rec.floor)moveFloor(rec,f,tx);else moveTo(rec,f,tx);
+   rec.mode='idle:'+s.name;}
   else if(rec.floor!==home){ // return home floor after queue/idle
-   moveFloor(rec,home,FLOORS[home].max-3,
-    ()=>moveTo(rec,home,FLOORS[home].min+Math.random()*(FLOORS[home].max-FLOORS[home].min)));
+   moveFloor(rec,home,FLOORS[home].min+Math.random()*(FLOORS[home].max-FLOORS[home].min));
    rec.mode='work';}
-  else if(r<.3){const spots=IDLE_SPOTS[home];
-   const s=spots[Math.floor(Math.random()*spots.length)];
-   moveTo(rec,home,s.x+(Math.random()*4-2));rec.mode='idle:'+s.name;}
   else{const F=FLOORS[home];
    moveTo(rec,home,F.min+Math.random()*(F.max-F.min));rec.mode='work';}}
  setTimeout(()=>step(rec),wait);}
