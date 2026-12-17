@@ -90,8 +90,82 @@ input,select{background:#0d1b31;color:#fff;border:1px solid #33507c;border-radiu
 .seg button.on{background:#f5b921;color:#1a1405}
 table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
 td,th{padding:8px 6px;border-bottom:1px solid #22385c;text-align:left}
+
+#vec{position:absolute;inset:0;width:100%;height:100%}
+.prop{cursor:pointer}
+.prop .pulse{fill:#ffd75e;opacity:.9;animation:pp 1.6s ease-in-out infinite}
+@keyframes pp{0%,100%{r:.55;opacity:.95}50%{r:.95;opacity:.35}}
+.prop.busy .pulse{fill:#ff5964}
+.prop text{font-size:1.7px;fill:#dbeafe;font-weight:700;text-anchor:middle;
+ paint-order:stroke;stroke:rgba(8,18,36,.85);stroke-width:.35px}
+.emp.sitting img{height:30px;transform:translateY(4px)}
+.emp.typing img{animation:tp .28s ease-in-out infinite alternate}
+@keyframes tp{from{margin-top:0}to{margin-top:1.5px}}
+.roll{animation:roll 1.1s ease-in-out infinite alternate}
+@keyframes roll{from{transform:translateX(-1.1px)}to{transform:translateX(1.1px)}}
+.steam{stroke:#e0f2fe;fill:none;stroke-width:.28;stroke-linecap:round;opacity:0}
+.brewing .steam{opacity:.9;animation:st 1.4s ease-in-out infinite}
+@keyframes st{0%{transform:translateY(.6px)}100%{transform:translateY(-1.2px)}}
+.door-panel{transform-origin:left center;transition:transform .7s cubic-bezier(.22,1,.36,1)}
+.door-open .door-panel{transform:scaleX(.18) skewY(-4deg)}
+.screen-on{fill:#7dd3fc!important}
+.pour{stroke:#fbbf24;stroke-width:.3;opacity:0}
+.brewing .pour{opacity:1}
 </style></head><body>
-<div id="scene"><div id="world"><img id="bg" alt="SnowRealm 總部"></div></div>
+<div id="scene"><div id="world"><img id="bg" alt="SnowRealm 總部"><svg id="vec" viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="SnowRealm 向量總部">
+<defs>
+<linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bae6fd" stop-opacity=".55"/><stop offset=".5" stop-color="#38bdf8" stop-opacity=".28"/><stop offset="1" stop-color="#0369a1" stop-opacity=".5"/></linearGradient>
+<linearGradient id="warm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde9c8"/><stop offset="1" stop-color="#f3c98b"/></linearGradient>
+<linearGradient id="warm2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fef3c7"/><stop offset="1" stop-color="#e7b978"/></linearGradient>
+<linearGradient id="ice" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0f2fe"/><stop offset="1" stop-color="#7dd3fc"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#fde68a" stop-opacity=".75"/><stop offset="1" stop-color="#fde68a" stop-opacity="0"/></radialGradient>
+<linearGradient id="snowg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8fafc"/><stop offset="1" stop-color="#bfdbfe"/></linearGradient>
+</defs>
+<!-- snow ground + pines -->
+<ellipse cx="52" cy="78" rx="46" ry="7" fill="url(#snowg)" opacity=".95"/>
+<path d="M14 76 l3-9 3 9z M15.5 71 l1.5-5 1.5 5z" fill="#14532d"/><path d="M84 77 l3.4-10 3.4 10z M85.7 71.5 l1.7-5.5 1.7 5.5z" fill="#14532d"/>
+<ellipse cx="30" cy="80" rx="9" ry="2.4" fill="#7dd3fc" opacity=".8"/>
+<!-- side glass walls (isometric) -->
+<polygon points="34,18 26,23 26,73 34,71" fill="url(#glass)"/>
+<polygon points="74,18 82,23 82,73 74,71" fill="url(#glass)"/>
+<polygon points="26,23 34,18 74,18 82,23" fill="url(#ice)"/>
+<!-- sign -->
+<rect x="40" y="9.5" width="28" height="5.4" rx="1.4" fill="#082f49" stroke="#38bdf8" stroke-width=".35"/>
+<text x="54" y="13.6" font-size="3.6" fill="#bae6fd" text-anchor="middle" font-weight="800" letter-spacing=".4">SnowRealm</text>
+<g stroke="#7dd3fc" stroke-width=".5" stroke-linecap="round"><path d="M36 8 v6 M33.4 9.5 l5.2 3 M38.6 9.5 l-5.2 3"/></g>
+<!-- RF rooftop -->
+<rect x="34" y="18" width="40" height="12" fill="#1e3a5f"/>
+<rect x="34" y="29.2" width="40" height="1.1" fill="url(#snowg)"/>
+<path d="M36 24 h36 M36 24 v5 M44 24 v5 M52 24 v5 M60 24 v5 M68 24 v5" stroke="#93c5fd" stroke-width=".3" opacity=".7"/>
+<rect x="57" y="19.5" width="9" height="1" fill="#8b5e34"/><rect x="57.6" y="20.5" width=".6" height="4" fill="#6b4423"/><rect x="64.8" y="20.5" width=".6" height="4" fill="#6b4423"/>
+<rect x="60" y="27.4" width="7" height="2.2" rx="1" fill="#7c4a2d"/><rect x="59.4" y="28.4" width="1.6" height="2.4" rx=".7" fill="#7c4a2d"/><rect x="65.9" y="28.4" width="1.6" height="2.4" rx=".7" fill="#7c4a2d"/><rect x="60" y="29.4" width="7" height="1.4" rx=".6" fill="#7c4a2d" opacity=".85"/><path d="M49 30 q-1.6-2.6-.4-4.4 M49 30 q0-3 1-4.6 M49 30 q1.8-2.2 2.6-3.6" stroke="#34d399" stroke-width=".45" fill="none" stroke-linecap="round"/><path d="M47.9 30 h2.2 l-.4 1.8 h-1.4z" fill="#b45309"/><circle cx="71" cy="22" r="2.6" fill="url(#glow)"/><circle cx="71" cy="22" r=".55" fill="#fde68a"/>
+<circle cx="70" cy="27.5" r="1.5" fill="url(#glow)"/><rect x="69.3" y="27.8" width="1.4" height="2.2" fill="#475569"/>
+<text x="54" y="20.6" font-size="1.6" fill="#fde68a" text-anchor="middle" font-weight="700">RF 天台</text>
+<!-- 3F -->
+<rect x="34" y="31.2" width="13" height="13.8" fill="url(#warm)"/><text x="40.5" y="33.4" font-size="1.6" fill="#fde68a" text-anchor="middle" font-weight="700">董事長室</text>
+<rect x="47" y="31.2" width="13" height="13.8" fill="url(#warm2)"/><text x="53.5" y="33.4" font-size="1.6" fill="#fde68a" text-anchor="middle" font-weight="700">執行長室</text>
+<rect x="60" y="31.2" width="14" height="13.8" fill="url(#warm)"/><text x="67.0" y="33.4" font-size="1.6" fill="#fde68a" text-anchor="middle" font-weight="700">總指揮室</text>
+<rect x="37" y="41.5" width="6" height=".7" rx=".3" fill="#8b5e34"/><rect x="37.4" y="42.2" width=".5" height="2.2" fill="#6b4423"/><rect x="42.1" y="42.2" width=".5" height="2.2" fill="#6b4423"/><rect x="43.5" y="39" width="4.6" height="6" fill="#5b3a1e"/><rect x="43.9" y="39.4" width=".5" height="2.4" fill="#ef4444"/><rect x="43.9" y="42.1" width=".5" height="2.4" fill="#ef4444" opacity=".75"/><rect x="44.58" y="39.4" width=".5" height="2.4" fill="#f59e0b"/><rect x="44.58" y="42.1" width=".5" height="2.4" fill="#f59e0b" opacity=".75"/><rect x="45.26" y="39.4" width=".5" height="2.4" fill="#3b82f6"/><rect x="45.26" y="42.1" width=".5" height="2.4" fill="#3b82f6" opacity=".75"/><rect x="45.94" y="39.4" width=".5" height="2.4" fill="#10b981"/><rect x="45.94" y="42.1" width=".5" height="2.4" fill="#10b981" opacity=".75"/><rect x="46.62" y="39.4" width=".5" height="2.4" fill="#a855f7"/><rect x="46.62" y="42.1" width=".5" height="2.4" fill="#a855f7" opacity=".75"/><rect x="47.3" y="39.4" width=".5" height="2.4" fill="#ec4899"/><rect x="47.3" y="42.1" width=".5" height="2.4" fill="#ec4899" opacity=".75"/><path d="M63 45 q-1.6-2.6-.4-4.4 M63 45 q0-3 1-4.6 M63 45 q1.8-2.2 2.6-3.6" stroke="#34d399" stroke-width=".45" fill="none" stroke-linecap="round"/><path d="M61.9 45 h2.2 l-.4 1.8 h-1.4z" fill="#b45309"/><rect x="49" y="42.4" width="7" height="2.2" rx="1" fill="#9a3412"/><rect x="48.4" y="43.4" width="1.6" height="2.4" rx=".7" fill="#9a3412"/><rect x="54.9" y="43.4" width="1.6" height="2.4" rx=".7" fill="#9a3412"/><rect x="49" y="44.4" width="7" height="1.4" rx=".6" fill="#9a3412" opacity=".85"/><circle cx="40" cy="34" r="2.6" fill="url(#glow)"/><circle cx="40" cy="34" r=".55" fill="#fde68a"/><circle cx="66" cy="34" r="2.6" fill="url(#glow)"/><circle cx="66" cy="34" r=".55" fill="#fde68a"/>
+<!-- 2F -->
+<rect x="34" y="46.2" width="20" height="11.8" fill="url(#warm2)"/><text x="44.0" y="48.400000000000006" font-size="1.6" fill="#fde68a" text-anchor="middle" font-weight="700">策略研究室</text>
+<rect x="54" y="46.2" width="20" height="11.8" fill="url(#warm)"/><text x="64.0" y="48.400000000000006" font-size="1.6" fill="#fde68a" text-anchor="middle" font-weight="700">會議室</text>
+<rect x="38" y="54.5" width="6" height=".7" rx=".3" fill="#8b5e34"/><rect x="38.4" y="55.2" width=".5" height="2.2" fill="#6b4423"/><rect x="43.1" y="55.2" width=".5" height="2.2" fill="#6b4423"/><rect x="47" y="54.5" width="6" height=".7" rx=".3" fill="#8b5e34"/><rect x="47.4" y="55.2" width=".5" height="2.2" fill="#6b4423"/><rect x="52.1" y="55.2" width=".5" height="2.2" fill="#6b4423"/><rect x="35" y="52" width="4.6" height="6" fill="#5b3a1e"/><rect x="35.4" y="52.4" width=".5" height="2.4" fill="#ef4444"/><rect x="35.4" y="55.1" width=".5" height="2.4" fill="#ef4444" opacity=".75"/><rect x="36.08" y="52.4" width=".5" height="2.4" fill="#f59e0b"/><rect x="36.08" y="55.1" width=".5" height="2.4" fill="#f59e0b" opacity=".75"/><rect x="36.76" y="52.4" width=".5" height="2.4" fill="#3b82f6"/><rect x="36.76" y="55.1" width=".5" height="2.4" fill="#3b82f6" opacity=".75"/><rect x="37.44" y="52.4" width=".5" height="2.4" fill="#10b981"/><rect x="37.44" y="55.1" width=".5" height="2.4" fill="#10b981" opacity=".75"/><rect x="38.12" y="52.4" width=".5" height="2.4" fill="#a855f7"/><rect x="38.12" y="55.1" width=".5" height="2.4" fill="#a855f7" opacity=".75"/><rect x="38.8" y="52.4" width=".5" height="2.4" fill="#ec4899"/><rect x="38.8" y="55.1" width=".5" height="2.4" fill="#ec4899" opacity=".75"/><path d="M69 58 q-1.6-2.6-.4-4.4 M69 58 q0-3 1-4.6 M69 58 q1.8-2.2 2.6-3.6" stroke="#34d399" stroke-width=".45" fill="none" stroke-linecap="round"/><path d="M67.9 58 h2.2 l-.4 1.8 h-1.4z" fill="#b45309"/><circle cx="44" cy="49" r="2.6" fill="url(#glow)"/><circle cx="44" cy="49" r=".55" fill="#fde68a"/><circle cx="64" cy="49" r="2.6" fill="url(#glow)"/><circle cx="64" cy="49" r=".55" fill="#fde68a"/>
+<rect x="58" y="53.6" width="10" height=".8" rx=".4" fill="#8b5e34"/>
+<!-- 1F -->
+<rect x="34" y="59.2" width="12" height="11.8" fill="url(#warm)"/><text x="40.0" y="61.400000000000006" font-size="1.6" fill="#fde68a" text-anchor="middle" font-weight="700">前台</text>
+<rect x="46" y="59.2" width="14" height="11.8" fill="url(#warm2)"/><text x="53.0" y="61.400000000000006" font-size="1.6" fill="#fde68a" text-anchor="middle" font-weight="700">創意內容區</text>
+<rect x="60" y="59.2" width="14" height="11.8" fill="url(#warm)"/><text x="67.0" y="61.400000000000006" font-size="1.6" fill="#fde68a" text-anchor="middle" font-weight="700">茶水間・成長區</text>
+<rect x="37" y="66.5" width="7" height="3.4" rx="1.4" fill="#e2e8f0"/><circle cx="40.5" cy="68.2" r="1" fill="#38bdf8"/>
+<rect x="48" y="67.5" width="6" height=".7" rx=".3" fill="#8b5e34"/><rect x="48.4" y="68.2" width=".5" height="2.2" fill="#6b4423"/><rect x="53.1" y="68.2" width=".5" height="2.2" fill="#6b4423"/><rect x="52" y="68.4" width="7" height="2.2" rx="1" fill="#31517d"/><rect x="51.4" y="69.4" width="1.6" height="2.4" rx=".7" fill="#31517d"/><rect x="57.9" y="69.4" width="1.6" height="2.4" rx=".7" fill="#31517d"/><rect x="52" y="70.4" width="7" height="1.4" rx=".6" fill="#31517d" opacity=".85"/><path d="M44.5 71 q-1.6-2.6-.4-4.4 M44.5 71 q0-3 1-4.6 M44.5 71 q1.8-2.2 2.6-3.6" stroke="#34d399" stroke-width=".45" fill="none" stroke-linecap="round"/><path d="M43.4 71 h2.2 l-.4 1.8 h-1.4z" fill="#b45309"/><rect x="70.5" y="65" width="4.6" height="6" fill="#5b3a1e"/><rect x="70.9" y="65.4" width=".5" height="2.4" fill="#ef4444"/><rect x="70.9" y="68.1" width=".5" height="2.4" fill="#ef4444" opacity=".75"/><rect x="71.58000000000001" y="65.4" width=".5" height="2.4" fill="#f59e0b"/><rect x="71.58000000000001" y="68.1" width=".5" height="2.4" fill="#f59e0b" opacity=".75"/><rect x="72.26" y="65.4" width=".5" height="2.4" fill="#3b82f6"/><rect x="72.26" y="68.1" width=".5" height="2.4" fill="#3b82f6" opacity=".75"/><rect x="72.94000000000001" y="65.4" width=".5" height="2.4" fill="#10b981"/><rect x="72.94000000000001" y="68.1" width=".5" height="2.4" fill="#10b981" opacity=".75"/><rect x="73.62" y="65.4" width=".5" height="2.4" fill="#a855f7"/><rect x="73.62" y="68.1" width=".5" height="2.4" fill="#a855f7" opacity=".75"/><rect x="74.30000000000001" y="65.4" width=".5" height="2.4" fill="#ec4899"/><rect x="74.30000000000001" y="68.1" width=".5" height="2.4" fill="#ec4899" opacity=".75"/><circle cx="52" cy="62" r="2.6" fill="url(#glow)"/><circle cx="52" cy="62" r=".55" fill="#fde68a"/><circle cx="67" cy="62" r="2.6" fill="url(#glow)"/><circle cx="67" cy="62" r=".55" fill="#fde68a"/>
+<!-- floor slabs + glass shine -->
+<g fill="url(#ice)"><rect x="33" y="30" width="42" height="1.2"/><rect x="33" y="45" width="42" height="1.2"/><rect x="33" y="58" width="42" height="1.2"/><rect x="33" y="71" width="42" height="1.6"/></g>
+<polygon points="34,18 46,18 38,71 34,71" fill="#ffffff" opacity=".10"/>
+<polygon points="66,18 74,18 74,71 68,71" fill="#ffffff" opacity=".08"/>
+<!-- elevator shaft -->
+<rect x="66.4" y="31" width="3.2" height="40" fill="#0ea5e9" opacity=".22" stroke="#7dd3fc" stroke-width=".25"/>
+<text x="68" y="29.6" font-size="1.5" fill="#bae6fd" text-anchor="middle" font-weight="700">電梯</text>
+<g id="props"></g>
+</svg></div></div>
 <div class="top"><button class="round" id="menuBtn" aria-label="選單"></button>
  <div class="crumb"><span id="crumbA">園區</span><span>›</span>
  <span class="pill" id="crumbB">總部</span><span class="lv" id="crumbC">L1・約30m</span></div>
@@ -158,7 +232,7 @@ function setView(name){view=name;const v=VIEWS[name];scale=v.s;tx=v.tx;ty=v.ty;
  document.getElementById('crumbA').textContent=v.a;
  document.getElementById('crumbB').textContent=v.b;
  document.getElementById('crumbC').textContent=v.c;
- document.querySelectorAll('.park-b').forEach(el=>el.style.display=v.park?'block':'none');
+ document.querySelectorAll('.park-b').forEach(el=>el.style.display=v.park?'block':'none');document.getElementById('bg').style.display=v.park?'block':'none';document.getElementById('vec').style.display=v.park?'none':'block';
  Object.values(empEls).forEach(({el,e})=>{el.style.opacity=v.park?'0':
   (!v.floor||e[4]===v.floor)?'1':'.16';el.style.pointerEvents=v.park?'none':'auto';});
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===name));
@@ -217,7 +291,7 @@ function moveFloor(rec,floor,x,done){
     setTimeout(()=>{moveTo(rec,floor,x);if(done)done();},480);});},480);
  },dur*1000+250);}
 function bubble(rec,show){rec.el.querySelector('.bubble').style.display=show?'block':'none';}
-function step(rec){const e=rec.e,home=e[4];let wait=5200+Math.random()*5200;
+function step(rec){if(rec.busy){setTimeout(()=>step(rec),2600);return;}const e=rec.e,home=e[4];let wait=5200+Math.random()*5200;
  if(e[0]==='gu'){const floors=['1F','2F','3F','RF'];
   const f=floors[Math.floor(Math.random()*floors.length)];
   const F=FLOORS[f],x=F.min+Math.random()*(F.max-F.min);
@@ -246,10 +320,96 @@ Object.values(empEls).forEach((rec,i)=>{rec.floor=rec.e[4];
  setTimeout(()=>step(rec),900+i*650);});
 setInterval(()=>{const recs=Object.values(empEls);
  recs.forEach(r=>bubble(r,false));
- const a=recs[Math.floor(Math.random()*recs.length)];bubble(a,true);
+ const free=recs.filter(r=>!r.busy);if(!free.length)return;const a=free[Math.floor(Math.random()*free.length)];bubble(a,true);
  const near=recs.find(r=>r!==a&&Math.abs(r.x-a.x)<14&&Math.abs(r.y-a.y)<4);
  if(near)setTimeout(()=>bubble(near,true),900);
  setTimeout(()=>recs.forEach(r=>bubble(r,false)),4200);},5600);
+
+// ---- interactive vector props ----
+const PROP_DEFS=[
+ {id:'telescope',floor:'RF',x:52,label:'望遠鏡',kind:'timed',say:'看到雪山了，好療癒。',
+  art:'<path d="M-2.2 0 L1.8-3.4 l.9 1.1 L-1.2 .8z" fill="#334155"/><path d="M0-1.6 L-1.4 0 M0-1.6 L1.2 0" stroke="#64748b" stroke-width=".4"/>'},
+ {id:'sofa-rf',floor:'RF',x:63,label:'沙發',kind:'sit',say:'天台沙發，摸魚合法。',
+  art:'<rect x="-3.4" y="-2.8" width="6.8" height="2.1" rx="1" fill="#7c4a2d"/><rect x="-3.4" y="-.9" width="6.8" height="1.3" rx=".6" fill="#96603a"/>'},
+ {id:'plant-3f',floor:'3F',x:63,label:'澆水',kind:'timed',say:'植物喝飽了，我也清醒了。',
+  art:'<path d="M0 0 q-1.6-2.6-.4-4.4 M0 0 q0-3 1-4.6 M0 0 q1.8-2.2 2.6-3.6" stroke="#16a34a" stroke-width=".45" fill="none" stroke-linecap="round"/><path d="M-1.1 0 h2.2 l-.4 1.8 h-1.4z" fill="#b45309"/>'},
+ {id:'door-3f',floor:'3F',x:46,label:'門',kind:'door',say:'門開了，請進。',
+  art:'<rect x="-1.7" y="-7.5" width="3.4" height="7.5" fill="#78350f"/><g class="door-panel"><rect x="-1.5" y="-7.3" width="3" height="7.3" fill="#b45309"/><circle cx="1" cy="-3.6" r=".32" fill="#fde68a"/></g>'},
+ {id:'computer-3f',floor:'3F',x:58,label:'電腦',kind:'computer',say:'開機，幹活。',
+  art:'<rect x="-2.6" y="-5.6" width="5.2" height="3.6" rx=".4" fill="#0f172a"/><rect class="pc-screen" x="-2.3" y="-5.3" width="4.6" height="3" fill="#1e293b"/><path d="M0-2 v1 M-1.6-1 h3.2" stroke="#475569" stroke-width=".45"/>'},
+ {id:'chair-2f',floor:'2F',x:52,label:'椅子',kind:'chair',say:'坐下來滾一滾，靈感就來了。',
+  art:'<g class="chair-art"><rect x="-1.9" y="-5.4" width="3.8" height="3.4" rx=".9" fill="#2563eb"/><rect x="-2.1" y="-2.2" width="4.2" height="1.1" rx=".5" fill="#1d4ed8"/><path d="M0-1.1 v.8 M-1.6-.3 h3.2" stroke="#334155" stroke-width=".45"/><circle cx="-1.6" cy=".45" r=".5" fill="#0f172a"/><circle cx="1.6" cy=".45" r=".5" fill="#0f172a"/></g>'},
+ {id:'computer-2f',floor:'2F',x:44,label:'電腦',kind:'computer',say:'這台我來玩。',
+  art:'<rect x="-2.6" y="-5.6" width="5.2" height="3.6" rx=".4" fill="#0f172a"/><rect class="pc-screen" x="-2.3" y="-5.3" width="4.6" height="3" fill="#1e293b"/><path d="M0-2 v1 M-1.6-1 h3.2" stroke="#475569" stroke-width=".45"/>'},
+ {id:'whiteboard',floor:'2F',x:64,label:'白板',kind:'timed',say:'定位一句話，寫上去了。',
+  art:'<rect x="-3.6" y="-7.6" width="7.2" height="4.6" rx=".4" fill="#f8fafc" stroke="#94a3b8" stroke-width=".3"/><path class="wb-line" d="M-2.8-6.4 h4 M-2.8-5.2 h5.4 M-2.8-4 h3" stroke="#2563eb" stroke-width=".4" stroke-linecap="round" opacity=".25"/>'},
+ {id:'chair-1f',floor:'1F',x:56,label:'椅子',kind:'chair',say:'這椅子會滾，太好玩。',
+  art:'<g class="chair-art"><rect x="-1.9" y="-5.4" width="3.8" height="3.4" rx=".9" fill="#db2777"/><rect x="-2.1" y="-2.2" width="4.2" height="1.1" rx=".5" fill="#be185d"/><path d="M0-1.1 v.8 M-1.6-.3 h3.2" stroke="#334155" stroke-width=".45"/><circle cx="-1.6" cy=".45" r=".5" fill="#0f172a"/><circle cx="1.6" cy=".45" r=".5" fill="#0f172a"/></g>'},
+ {id:'water',floor:'1F',x:67,label:'飲水機',kind:'timed',say:'咕嚕咕嚕，補水完成。',
+  art:'<rect x="-1.3" y="-6.4" width="2.6" height="3" rx="1" fill="#7dd3fc" opacity=".85"/><rect x="-1.6" y="-3.6" width="3.2" height="3.6" rx=".4" fill="#e2e8f0"/><rect x="-.5" y="-2.6" width="1" height="1.1" fill="#38bdf8"/>'},
+ {id:'teapot',floor:'1F',x:63,label:'茶壺',kind:'tea',say:'茶泡好了，香。',
+  art:'<path class="steam" d="M-.8-4.6 q.7-1 0-2 M.8-4.6 q-.7-1 0-2"/><g class="pot"><ellipse cx="0" cy="-2.4" rx="2.3" ry="1.7" fill="#0f766e"/><path d="M2-3 l1.8-1.2 -.4 1.8z" fill="#115e59"/><path d="M-2.2-3.2 q-1.8.6-.6 2" stroke="#115e59" stroke-width=".5" fill="none"/><circle cx="0" cy="-4.2" r=".45" fill="#f59e0b"/></g><path class="pour" d="M3.6-3.4 q.8 1.4.4 3"/>'},
+ {id:'coffee',floor:'1F',x:70,label:'咖啡機',kind:'tea',say:'咖啡好了，開工。',
+  art:'<path class="steam" d="M0-6.6 q.7-1 0-2"/><rect x="-1.9" y="-6.2" width="3.8" height="4.4" rx=".5" fill="#334155"/><rect x="-1.2" y="-2.2" width="2.4" height="2" rx=".3" fill="#f8fafc"/><path class="pour" d="M0-3.4 v1.2"/>'},
+];
+const propsEl=document.getElementById('props');
+function say(rec,text,ms){const b=rec.el.querySelector('.bubble');
+ b.textContent=text;b.style.display='block';
+ clearTimeout(rec._sayT);rec._sayT=setTimeout(()=>{b.style.display='none';
+  b.textContent=LINES[rec.e[0]];},ms||3400);}
+function nearestFree(floor,x){const recs=Object.values(empEls).filter(r=>!r.busy);
+ recs.sort((a,b)=>((a.floor===floor?0:100)+Math.abs(a.x-x))-((b.floor===floor?0:100)+Math.abs(b.x-x)));
+ return recs[0];}
+function goProp(rec,prop,done){rec.busy=true;
+ if(rec.floor!==prop.floor){moveFloor(rec,prop.floor,prop.x);
+  setTimeout(done,5200);}
+ else{const d=moveTo(rec,prop.floor,prop.x);setTimeout(done,d*1000+200);}}
+function release(prop){const rec=prop.user;prop.user=null;prop.el.classList.remove('busy','brewing');
+ if(rec){rec.busy=false;rec.el.classList.remove('sitting','typing');
+  const art=prop.el.querySelector('.chair-art');if(art)art.classList.remove('roll');
+  const scr=prop.el.querySelector('.pc-screen');if(scr)scr.classList.remove('screen-on');}}
+PROP_DEFS.forEach(prop=>{const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+ g.setAttribute('class','prop');g.dataset.id=prop.id;
+ g.setAttribute('transform','translate('+prop.x+' '+FLOORS[prop.floor].y+')');
+ g.innerHTML=prop.art+'<circle class="pulse" cx="2.6" cy="-6.8" r=".55"/>'+
+  '<text x="0" y="3.4">'+esc(prop.label)+'</text>';
+ g.addEventListener('pointerdown',ev=>ev.stopPropagation());
+ g.addEventListener('click',ev=>{ev.stopPropagation();useProp(prop);});
+ propsEl.appendChild(g);prop.el=g;prop.user=null;prop.open=false;prop.mode=0;});
+function useProp(prop){
+ if(prop.kind==='door'){prop.open=!prop.open;
+  prop.el.classList.toggle('door-open',prop.open);
+  const rec=nearestFree(prop.floor,prop.x);
+  if(rec&&prop.open)goProp(rec,prop,()=>{say(rec,'門開了，請進。');rec.busy=false;});
+  return;}
+ if(prop.user){ // toggle off / cycle computer screen
+  if(prop.kind==='computer'){prop.mode=(prop.mode+1)%2;
+   const scr=prop.el.querySelector('.pc-screen');
+   scr.setAttribute('fill',prop.mode?'#f0abfc':'#7dd3fc');
+   say(prop.user,prop.mode?'偷玩一下遊戲，別跟顧姐說。':'切回工作畫面。');return;}
+  say(prop.user,'好，站起來繼續幹活。',2000);release(prop);return;}
+ const rec=nearestFree(prop.floor,prop.x);if(!rec)return;
+ prop.user=rec;prop.el.classList.add('busy');
+ goProp(rec,prop,()=>{
+  if(prop.kind==='chair'||prop.kind==='sit'){rec.el.classList.add('sitting');
+   const art=prop.el.querySelector('.chair-art');if(art)art.classList.add('roll');
+   say(rec,prop.say,4200);}
+  else if(prop.kind==='computer'){rec.el.classList.add('sitting','typing');
+   const scr=prop.el.querySelector('.pc-screen');scr.classList.add('screen-on');
+   scr.setAttribute('fill','#7dd3fc');say(rec,prop.say+'（再點螢幕切換遊戲）',4200);}
+  else if(prop.kind==='tea'){prop.el.classList.add('brewing');say(rec,'泡著呢，等一下。',2600);
+   setTimeout(()=>{if(prop.user===rec){say(rec,prop.say,3400);
+    setTimeout(()=>release(prop),3000);}},2800);}
+  else{say(rec,prop.say,3400);
+   const wb=prop.el.querySelector('.wb-line');if(wb)wb.setAttribute('opacity','1');
+   setTimeout(()=>release(prop),3400);}});}
+// doors auto-open when someone passes
+setInterval(()=>{PROP_DEFS.filter(p=>p.kind==='door').forEach(prop=>{
+ const near=Object.values(empEls).some(r=>r.floor===prop.floor&&Math.abs(r.x-prop.x)<4);
+ if(near&&!prop.open){prop.open=true;prop.el.classList.add('door-open');
+  clearTimeout(prop._doorT);prop._doorT=setTimeout(()=>{prop.open=false;
+   prop.el.classList.remove('door-open');},2600);}});},700);
+
 // ---- L3 room + L4 person ----
 const detail=document.getElementById('detail');
 const SCREENS={lin:['待簽：品牌健檢報價\n狀態：等董事長批准','決策點：本月 +12\n批准佇列：見待批准頁'],
