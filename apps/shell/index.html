@@ -7,7 +7,9 @@ body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-
 #scene{position:fixed;inset:0;background:radial-gradient(120% 90% at 50% 0%,#17365e 0%,#0b1e3a 45%,#050f20 100%)}
 #world{position:absolute;inset:0;touch-action:none}
 #stage{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;border-radius:10px;box-shadow:0 0 80px rgba(0,0,0,.55);will-change:transform}
-#bg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}
+#bg{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;opacity:.55}
+#gl{position:absolute;left:0;top:0;z-index:6;pointer-events:none}
+.emp img,.commuter img{opacity:0}
 #shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,12,26,.55),transparent 22%,transparent 72%,rgba(4,12,26,.65));pointer-events:none}
 #weather{position:absolute;inset:0;pointer-events:none;z-index:5}
 .fog{position:absolute;inset:0;background:rgba(200,220,245,.28);backdrop-filter:blur(2px);display:none;z-index:5;pointer-events:none}
@@ -118,7 +120,7 @@ body.anim-reduced .emp.walking img{animation-duration:.8s}
 .emp.sitting img{transform:translateY(16px) scaleY(.9)}
 .bagtag{position:absolute;left:58%;top:52%;z-index:10;background:#f7b733;color:#1a1405;border-radius:999px;padding:3px 10px;font-size:18px;font-weight:900;white-space:nowrap}
 </style></head><body>
-<div id="scene"><div id="world"><div id="stage"><img id="bg" alt=""><div id="shade"></div><div id="layer"></div></div></div>
+<div id="scene"><div id="world"><div id="stage"><img id="bg" alt=""><canvas id="gl"></canvas><div id="shade"></div><div id="layer"></div></div></div>
 <canvas id="weather"></canvas><div class="fog" id="fog"></div>
 <div class="top"><button class="round" id="menuBtn" aria-label="選單"></button>
 <div class="crumb"><span id="crumbA">園區</span><span>›</span><span class="pill" id="crumbB">總部</span><span class="lv" id="crumbC">L1・約30m</span></div></div>
@@ -900,6 +902,113 @@ function useFurniture(btn,icon,label,x,y){
     else say(id,'使用'+label+'。');
   },1800);
 }
+
+
+// ===== WebGL rendering layer (hand-written, no external dependency) =====
+// Building zones, furniture, people sprites, shadows, glow lighting and
+// particles are drawn as WebGL quads/points in world coordinates with
+// depth sorting. Illustration art is only a dimmed ambience texture.
+// DOM keeps UI, nameplates, bubbles and click targets.
+const glCanvas=document.getElementById('gl');
+const gl=glCanvas.getContext('webgl',{alpha:true,antialias:true});
+const glTexCache=new Map();let glProg=null,glBuf=null,glSnow=[];
+function glShader(type,src){const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);return sh}
+function glInit(){if(!gl||glProg)return;
+ const vs='attribute vec2 p;attribute vec2 uv;uniform vec2 res;varying vec2 v;'+
+  'void main(){v=uv;vec2 c=(p/res)*2.0-1.0;gl_Position=vec4(c.x,-c.y,0.0,1.0);}';
+ const fs='precision mediump float;varying vec2 v;uniform sampler2D tex;uniform vec4 tint;uniform float mode;'+
+  'void main(){vec4 c=texture2D(tex,v);if(mode<0.5)c=vec4(1.0);'+
+  'if(mode>1.5){float d=distance(v,vec2(0.5));c=vec4(1.0,1.0,1.0,smoothstep(0.5,0.05,d));}'+
+  'gl_FragColor=c*tint;}';
+ glProg=gl.createProgram();
+ gl.attachShader(glProg,glShader(gl.VERTEX_SHADER,vs));
+ gl.attachShader(glProg,glShader(gl.FRAGMENT_SHADER,fs));
+ gl.linkProgram(glProg);gl.useProgram(glProg);
+ glBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,glBuf);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+ const pLoc=gl.getAttribLocation(glProg,'p'),uvLoc=gl.getAttribLocation(glProg,'uv');
+ gl.enableVertexAttribArray(pLoc);gl.enableVertexAttribArray(uvLoc);
+ gl.vertexAttribPointer(pLoc,2,gl.FLOAT,false,16,0);
+ gl.vertexAttribPointer(uvLoc,2,gl.FLOAT,false,16,8);
+ glSnow=Array.from({length:140},()=>({x:Math.random()*1000,y:Math.random()*1778,r:1+Math.random()*2.4,s:.25+Math.random()*.8}));
+}
+function glTexture(src){if(glTexCache.has(src))return glTexCache.get(src);
+ const tex=gl.createTexture();const entry={tex,ready:false,w:1,h:1};
+ glTexCache.set(src,entry);
+ const img=new Image();
+ img.onload=()=>{gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  entry.ready=true;entry.w=img.naturalWidth;entry.h=img.naturalHeight};
+ img.src=src;return entry}
+function glQuad(x,y,w,h,tex,tint,mode,flip){
+ const x2=x+w,y2=y+h,u0=flip?1:0,u1=flip?0:1;
+ const verts=new Float32Array([x,y,u0,0,x2,y,u1,0,x,y2,u0,1,x,y2,u0,1,x2,y,u1,0,x2,y2,u1,1]);
+ gl.bindBuffer(gl.ARRAY_BUFFER,glBuf);
+ gl.bufferData(gl.ARRAY_BUFFER,verts,gl.DYNAMIC_DRAW);
+ gl.uniform4fv(gl.getUniformLocation(glProg,'tint'),tint);
+ gl.uniform1f(gl.getUniformLocation(glProg,'mode'),mode);
+ if(tex)gl.bindTexture(gl.TEXTURE_2D,tex);
+ gl.drawArrays(gl.TRIANGLES,0,6)}
+let glLast=0;
+function glFrame(ts){requestAnimationFrame(glFrame);
+ if(!gl||document.hidden||animMode==='paused')return;
+ if(ts-glLast<15)return;glLast=ts; // ~60fps cap, sleeps offscreen/paused
+ glInit();if(!glProg)return;
+ const[W,H]=worldSize();
+ if(glCanvas.width!==W||glCanvas.height!==H){glCanvas.width=W;glCanvas.height=H;
+  glCanvas.style.width=W+'px';glCanvas.style.height=H+'px';gl.viewport(0,0,W,H)}
+ gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+ gl.uniform2f(gl.getUniformLocation(glProg,'res'),W,H);
+ const t=ts/1000;
+ // ambience texture (illustration is texture only, dimmed)
+ const bgT=glTexture(bg.src);if(bgT.ready)glQuad(0,0,W,H,bgT.tex,[1,1,1,.5],1,false);
+ // room zones as colored quads with warm glow
+ (ROOMS[view]||[]).forEach(([name,x,y],i)=>{
+   glQuad(x-140,y+10,280,190,null,[.18,.85,.77,.10],0,false);
+   glQuad(x-70,y+30,140,110,null,[1,.72,.25,.10+.03*Math.sin(t*2+i)],2,false)});
+ // walkway
+ const wy=view==='hq'?900:view==='market'?1220:1320;
+ if(view!=='park')glQuad(90,wy,820,74,null,[.55,.82,1,.13],0,false);
+ // furniture entities as solid quads
+ (FURNITURE[view]||[]).forEach(([icon,label,x,y])=>{
+   glQuad(x-52,y-34,104,68,null,[.05,.14,.28,.82],0,false);
+   glQuad(x-52,y-34,104,6,null,[.97,.72,.2,.95],0,false)});
+ if(view==='market')GROCERIES.forEach((g,i)=>{
+   const x=i%2?750:250,y=i<2?700:1030;
+   glQuad(x-125,y-70,250,140,null,[.06,.2,.16,.55],0,false)});
+ // people sprites, depth sorted by feet y
+ const people=[...document.querySelectorAll('#layer .emp,#layer .commuter')]
+   .map(el=>({el,x:parseFloat(el.style.left)||0,y:parseFloat(el.style.top)||0}))
+   .sort((a,b)=>a.y-b.y);
+ people.forEach(({el,x,y},i)=>{
+   const img=el.querySelector('img');if(!img)return;
+   const crowd=el.classList.contains('crowd'),big=el.classList.contains('big');
+   const commuter=el.classList.contains('commuter');
+   const h=commuter?86:crowd?132:big?168*.85:96;
+   const walking=el.classList.contains('walking'),sitting=el.classList.contains('sitting');
+   const bob=walking?Math.abs(Math.sin(t*15+i))*7:Math.sin(t*1.7+i)*1.6;
+   const squash=sitting?.9:1;
+   const w=h*.52;
+   // shadow + warm rim glow
+   glQuad(x-w*.42,y-7,w*.84,14,null,[0,0,0,.42],2,false);
+   glQuad(x-w*.62,y-h-bob-8,w*1.24,h*1.05,null,[1,.8,.45,.12],2,false);
+   const tex=glTexture(img.src);
+   if(tex.ready)glQuad(x-w/2,y-h*squash-bob,w,h*squash,tex.tex,[1,1,1,1],1,el.classList.contains('flip'));
+ });
+ // snow / steam particles
+ glSnow.forEach(p=>{p.y+=p.s;p.x+=Math.sin((p.y+t*40)/60)*.35;
+   if(p.y>H){p.y=-4;p.x=Math.random()*W}
+   glQuad(p.x,p.y,p.r*2,p.r*2,null,[1,1,1,.75],2,false)});
+ // steam over kitchen/coffee spots
+ const steamSpots=view==='dorm'?[[220,940]]:view==='market'?[]:[[690,820]];
+ steamSpots.forEach(([x,y])=>{for(let i=0;i<7;i++){
+   const yy=y-((t*36+i*22)%150),xx=x+Math.sin(t*2+i)*12;
+   glQuad(xx,yy,22,22,null,[1,1,1,.20*(1-((t*36+i*22)%150)/150)],2,false)}});
+}
+requestAnimationFrame(glFrame);
 
 // ===== Virtual-human life simulation (local only, never calls AI) =====
 const GROCERIES=[['蔬果區','青菜與水果',120],['肉品海鮮','雞腿與鮮魚',260],['飲料零食','氣泡水與餅乾',90],['日用品','洗髮精與紙巾',150]];
