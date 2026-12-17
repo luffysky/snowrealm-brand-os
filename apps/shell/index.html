@@ -764,9 +764,17 @@ window.showScreen=(id,idx)=>{document.getElementById('screenBody').textContent=S
  document.getElementById('segPh').classList.toggle('on',idx===1);};
 scene.addEventListener('click',e=>{if(e.target===scene||e.target.id==='bg')detail.style.display='none';});
 // ---- Neon backend sync (localStorage fallback) ----
-const apiPost=body=>fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},
- body:JSON.stringify(body)}).then(r=>r.ok?r.json():null).then(d=>{
-  if(d&&d.tasks){tasks=d.tasks;store.set('bo-tasks',tasks);}return d;}).catch(()=>null);
+const apiPost=body=>{
+ let tok=sessionStorage.getItem('bo-admin');
+ if(!tok){tok=prompt('管理員密碼（派工/批准需要，訪客唯讀不用）');if(!tok)return Promise.resolve(null);
+  sessionStorage.setItem('bo-admin',tok);}
+ return fetch('/api/state',{method:'POST',
+  headers:{'Content-Type':'application/json','x-admin-token':tok},
+  body:JSON.stringify(body)}).then(r=>{
+   if(r.status===401){sessionStorage.removeItem('bo-admin');
+    alert('密碼錯誤，請重新操作');return null;}
+   return r.ok?r.json():null;}).then(d=>{
+   if(d&&d.tasks){tasks=d.tasks;store.set('bo-tasks',tasks);}return d;}).catch(()=>null);};
 fetch('/api/state').then(r=>r.ok?r.json():null).then(d=>{
  if(d&&d.tasks){tasks=d.tasks;store.set('bo-tasks',tasks);
   if(d.coins){coins=d.coins;store.set('bo-coins',coins);}}}).catch(()=>{});
