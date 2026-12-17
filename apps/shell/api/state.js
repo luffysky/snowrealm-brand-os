@@ -1,6 +1,6 @@
 import { neon } from '@neondatabase/serverless';
 import { timingSafeEqual } from 'node:crypto';
-const STAGES=['收案','研究','策略','生成','品管','分發','成交','月報複測'];
+const STAGES=['會議','收案','研究','策略','生成','品管','分發','成交','月報複測'];
 const STATUS=['待辦','待處理','待命','進行中','待批准','完成','錯誤'];
 const EVENTS=['派工','推進','批准','退回','完成','刪除','狀態變更','錯誤'];
 const MAX_TASKS=500;

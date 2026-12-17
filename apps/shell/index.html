@@ -90,6 +90,8 @@ body.anim-paused .emp img,body.anim-paused .prop{animation:none}
 @keyframes dustpuff{to{transform:translateY(-16px) scale(2.2);opacity:0}}
 body.anim-paused .emp img,body.anim-paused .emp .shadow{animation:none!important}
 body.anim-reduced .emp.walking img{animation-duration:.8s}
+.room{position:absolute;transform:translate(-50%,-50%);z-index:6;background:rgba(8,20,38,.66);border:1px solid rgba(143,208,255,.55);color:#cfe9ff;border-radius:999px;padding:3px 12px;font-size:18px;font-weight:800;white-space:nowrap;pointer-events:none;letter-spacing:1px}
+.room.big{font-size:27px;padding:6px 18px;background:rgba(8,20,38,.74)}
 .ev{font-size:13px;opacity:.88;line-height:1.6}.st{font-weight:900}
 </style></head><body>
 <div id="scene"><div id="world"><div id="stage"><img id="bg" alt=""><div id="shade"></div><div id="layer"></div></div></div>
@@ -126,25 +128,37 @@ const store={get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse
  set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 // id,name,role,dept,floor,x,y,color,desc,line
 const EMP=[
-['lin','董事長','董事長','董事長室','3F',515,508,'#f7b733','公司最終決策者。報價、對外發布、預算與合約都等他點頭，待批准任務在他門口排隊。','這份我批准，照做。'],
-['xiaoyan','小妍','執行長','執行長室','1F',465,905,'#ff8fb3','日常營運與大陸市場（微信／抖音／小紅書）負責人，產品方向的重要意見來源。與助理小妍同名但不同人。','進度我看一下。'],
-['heng','恆哥','總指揮','總指揮室','3F',385,502,'#d7e3f5','先問目的（曝光或成交）、查有無品牌、派工、彙整交付。','曝光還是成交？先定這個。'],
-['kui','葵葵','客戶經理','前台','1F',375,902,'#ffd23f','訪談收案、需求摘要、報價草稿、進度回報、結案。','茶水間有新零食。'],
-['mo','阿默','研究員','策略','2F',420,722,'#3ddc97','競品與客群證據，附來源與查證日期。','來源呢？查證日期呢？'],
-['gao','高老師','品牌策略師','策略','2F',570,718,'#ff9f43','定位、訊息架構、漏斗修法。','定位先站穩，再談創意。'],
-['qing','青青','文案','創意／內容','1F',625,892,'#2fd4c4','品牌故事、服務頁文案、語氣指南。','這句還不夠好，再想想。'],
-['tang','糖糖','社群經理','創意／內容','1F',560,938,'#ff8fb3','社群內容、趨勢追蹤、第一週排程。','這梗會紅，先存下來。'],
-['leo','Leo','廣告投手','成長／成交','RF',545,342,'#4fc3f7','廣告數據判讀，先看 CPA 再談感覺。','先看 CPA，再談感覺。'],
-['bai','小白','SEO/GEO 專員','成長／成交','RF',675,338,'#e8eef7','AI 可見度稽核、robots／llms.txt。','AI 看不到的頁面等於不存在。'],
-['suan','阿算','CRM＋數據分析師','成長／成交','3F',640,502,'#f5b921','數據月報只給一個下一步。','月報只給一個下一步。'],
-['gu','顧姐','創意總監／品管','品管','1F',695,898,'#ff5964','紅筆巡邏，退件給具體修改。','這裡退回，改完再來。']];
-const FLOORS={'RF':{x:[470,700],y:340},'3F':{x:[370,660],y:505},'2F':{x:[370,640],y:720},'1F':{x:[380,690],y:910}};
+['lin','董事長','董事長','董事長室','3F',460,508,'#f7b733','公司最終決策者。報價、對外發布、預算與合約都等他點頭，待批准任務在他門口排隊。','這份我批准，照做。'],
+['xiaoyan','小妍','執行長','執行長室','3F',545,508,'#ff8fb3','日常營運與大陸市場（微信／抖音／小紅書）負責人，產品方向的重要意見來源。與助理小妍同名但不同人。','進度我看一下。'],
+['heng','恆哥','總指揮','總指揮室','3F',370,502,'#d7e3f5','先問目的（曝光或成交）、查有無品牌、派工、彙整交付。','曝光還是成交？先定這個。'],
+['kui','葵葵','客戶經理','大廳前台／接待區','1F',375,902,'#ffd23f','訪談收案、需求摘要、報價草稿、進度回報、結案。','茶水間有新零食。'],
+['mo','阿默','研究員','策略研究室','2F',400,722,'#3ddc97','競品與客群證據，附來源與查證日期。','來源呢？查證日期呢？'],
+['gao','高老師','品牌策略師','白板室','2F',560,718,'#ff9f43','定位、訊息架構、漏斗修法。','定位先站穩，再談創意。'],
+['qing','青青','文案','創意內容開放區','1F',625,892,'#2fd4c4','品牌故事、服務頁文案、語氣指南。','這句還不夠好，再想想。'],
+['tang','糖糖','社群經理','創意內容開放區','1F',560,938,'#ff8fb3','社群內容、趨勢追蹤、第一週排程。','這梗會紅，先存下來。'],
+['leo','Leo','廣告投手','資料室','2F',480,722,'#4fc3f7','廣告數據判讀，先看 CPA 再談感覺。','先看 CPA，再談感覺。'],
+['bai','小白','SEO/GEO 專員','伺服器機房','2F',650,722,'#e8eef7','AI 可見度稽核、robots／llms.txt。','AI 看不到的頁面等於不存在。'],
+['suan','阿算','CRM＋數據分析師','財務／數據室','3F',620,502,'#f5b921','數據月報只給一個下一步。','月報只給一個下一步。'],
+['gu','顧姐','創意總監／品管','品管室','3F',695,505,'#ff5964','紅筆巡邏，退件給具體修改。','這裡退回，改完再來。']];
+const FLOORS={'RF':{x:[470,700],y:340},'3F':{x:[355,715],y:505},'2F':{x:[375,675],y:720},'1F':{x:[360,700],y:910}};
 const ELEVATOR_X=600;
 // L2 furniture spots per employee: [x%, y%(feet), depthScale] — desk/sofa/whiteboard/kitchen, staggered depth
-const SPOT={xiaoyan:[620,1031,.9],kui:[300,853,.8],qing:[480,747,.72],tang:[720,1173,.95],gu:[400,1067,.88],
+const SPOT={xiaoyan:[760,747,.82],kui:[300,853,.8],qing:[480,747,.72],tang:[720,1173,.95],gu:[820,1031,.88],
  mo:[340,818,.8],gao:[680,1031,.9],lin:[300,747,.82],heng:[580,889,.88],suan:[380,1280,.92],
- leo:[550,1031,.9],bai:[300,960,.85]};
-const STAGES=['收案','研究','策略','生成','品管','分發','成交','月報複測'];
+ leo:[300,1280,.9],bai:[820,818,.8]};
+const STAGES=['會議','收案','研究','策略','生成','品管','分發','成交','月報複測'];
+// Real office building layout: every room has a name label + furniture anchor in world units.
+const ROOMS={
+ hq:[['天台花園',500,300],['休息區',640,300],['暖爐',575,255],['望遠鏡',695,255],
+  ['總指揮室',370,455],['董事長室',460,455],['執行長室',545,455],['財務／數據室',620,455],['品管室',695,455],['會客室',505,560],
+  ['策略研究室',400,672],['資料室',480,672],['白板室',560,672],['伺服器機房',650,672],['會議室（小）',505,778],['檔案室',600,778],['休息區',420,778],
+  ['大廳前台',375,852],['接待區',455,852],['會議室（大）',540,852],['茶水間',655,852],['創意內容開放區',590,968],['洗手間',700,968]],
+ '1F':[['大廳前台',300,700],['接待區',500,700],['會議室（大）',720,700],['茶水間',820,950],['創意內容開放區',520,1050],['洗手間',150,1250]],
+ '2F':[['策略研究室',340,650],['資料室／檔案室',300,1120],['白板室',680,880],['伺服器機房',820,650],['會議室（小）',520,1250],['休息區',150,900]],
+ '3F':[['董事長室',300,600],['總指揮室',580,740],['執行長室',760,600],['品管室',820,880],['財務／數據室',380,1120],['會客室',650,1250]],
+ RF:[['天台花園',500,650],['休息區',300,950],['暖爐',620,900],['望遠鏡',820,700]]};
+const MEET_SPOTS=[[430,910],[480,910],[530,910],[580,910],[630,910],[455,962],[505,962],[555,962],[605,962],[405,962]];
+let meetingActive=false;
 let tasks=store.get('bo-tasks2',null)||[
  {t:'一頁式服務頁報價草稿（健診 NT$8,800？）',who:'葵葵',stage:'收案',purpose:'成交',deliver:'需求摘要＋報價草稿',s:'進行中',need:true},
  {t:'競品與客群證據表（附來源與日期）',who:'阿默',stage:'研究',purpose:'曝光',deliver:'競品證據表＋客群原話',s:'進行中',need:false},
@@ -231,16 +245,48 @@ function render(){fitStage();
   const h=document.createElement('button');h.className='bld hot';h.style.left='500px';h.style.top='750px';
   h.innerHTML='Brand OS 總部大樓・點入';h.onclick=()=>{view='hq';cam.zoom=1;render()};layer.appendChild(h);return}
  if(view==='hq'){bg.src=A.hq;;crumb('園區','總部','L1・約30m');
+  addRooms(false);
   EMP.forEach(e=>{const el=empEl(e);empEls[e[0]]=el;layer.appendChild(el)});
   addProps();addBall();placeByState();return}
  // floor closeup
  bg.src=A[{'1F':'f1','2F':'f2','3F':'f3','RF':'frf'}[view]]||A.room;;crumb('園區 › 總部',view,'L2・約15m');
+ addRooms(true);
  const here=EMP.filter(e=>e[4]===view);
  here.forEach(e=>{const s=SPOT[e[0]]||[50,66,.85];const c=[...e];c[5]=s[0];c[6]=s[1];
   const el=empEl(c,true);el.style.setProperty('--s',s[2]);
   el.style.zIndex=8+Math.round(s[1]/8);empEls[e[0]]=el;layer.appendChild(el)});
  addProps(true);addBall();placeByState();
 }
+function addRooms(big){(ROOMS[view]||[]).forEach(([name,x,y])=>{const r=document.createElement('div');
+ r.className='room'+(big?' big':'');r.style.left=x+'px';r.style.top=y+'px';r.textContent=name;layer.appendChild(r)})}
+function moveEmp(id,x,y,dur){const el=empEls[id];if(!el)return;
+ el.style.transition='left '+(dur||2.2)+'s linear,top '+((dur||2.2)*.8)+'s ease,opacity .5s';
+ el.classList.toggle('flip',x<parseFloat(el.style.left)-4);el.classList.add('walking');
+ el.style.left=x+'px';el.style.top=y+'px';
+ setTimeout(()=>{el.classList.remove('walking');layoutNameplates()},(dur||2.2)*1000)}
+// Workflow starts with a meeting: related staff gather in the 1F big meeting
+// room, Heng chairs, bubbles discuss the task, then everyone returns to work.
+function runMeeting(task,done){if(meetingActive)return;meetingActive=true;
+ view='hq';cam.zoom=1;drawer.classList.remove('open');detail.style.display='none';render();
+ const assignee=EMP.find(e=>e[1]===task.who)||EMP[3];
+ const members=[EMP[2],assignee,EMP[3],EMP[11]].filter((e,i,a)=>a.indexOf(e)===i);
+ setTimeout(()=>{members.forEach((e,i)=>moveEmp(e[0],MEET_SPOTS[i][0],MEET_SPOTS[i][1],2.4));
+  const lines=[['heng','開會。先講目的：'+task.purpose+'。'],
+   [assignee[0],'收到，我負責「'+task.t+'」。'],
+   ['kui','交付物是'+(task.deliver||'—')+'，我盯進度。'],
+   ['gu','品管標準照舊，證據與來源要齊。'],
+   ['heng','好，散會，回去開工。']];
+  lines.forEach(([id,text],i)=>setTimeout(()=>say(id,text),2600+i*2400));
+  setTimeout(()=>{meetingActive=false;placeByState();if(done)done()},2600+lines.length*2400+600);
+ },350)}
+function morningMeeting(){if(meetingActive)return;
+ runMeeting({t:'今日派工與進度',who:'恆哥',purpose:'曝光／成交',deliver:'今日計畫'},null);
+ setTimeout(()=>{const all=EMP.slice(2);all.forEach((e,i)=>moveEmp(e[0],MEET_SPOTS[i%MEET_SPOTS.length][0],MEET_SPOTS[i%MEET_SPOTS.length][1],2.6))},400)}
+window.morningMeeting=morningMeeting;
+function maybeMorningMeeting(){try{const now=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Taipei'}));
+ const key='bo-morning-'+now.toISOString().slice(0,10);
+ if(now.getHours()>=8&&now.getHours()<11&&!localStorage.getItem(key)){
+  localStorage.setItem(key,'1');setTimeout(morningMeeting,2500)}}catch(e){}}
 function say2(text){detail.style.display='block';
  detail.innerHTML='<p>'+esc(text)+'</p><button class="btn ghost" onclick="detail.style.display=\'none\'">關閉</button>'}
 const PROPS={hq:[['chair',450,725,'坐下滾一圈'],['coffee',690,855,'泡茶'],['drop',650,875,'喝水'],
@@ -312,7 +358,7 @@ function anchorFor(e){const st=stateOf(e);
  if(st==='review')return e[4]==='3F'?[560,505]:[660,FLOORS[e[4]].y];
  if(st==='queued')return[e[5]+36,e[6]];
  return[e[5],e[6]]}
-function placeByState(){if(view==='park')return;
+function placeByState(){if(view==='park'||meetingActive)return;
  EMP.forEach(e=>{const el=empEls[e[0]];if(!el)return;const a=anchorFor(e);
   const ox=parseFloat(el.style.left)||a[0],oy=parseFloat(el.style.top)||a[1];
   const dist=Math.hypot(a[0]-ox,a[1]-oy);
@@ -402,12 +448,13 @@ function taskCard(t,i){const e=empOf(t.who);
  (t.error_reason?'<p class="meta" style="color:#ff8f9a">錯誤：'+esc(t.error_reason)+'</p>':'')+eventList(ev=>ev.task_title===t.t)+
  '<div class="row"><button class="btn" '+(aiBusy===i?'disabled':'')+' onclick="aiRun('+i+')">'+(aiBusy===i?'AI 執行中…':'AI 執行')+'</button>'+
  '<button class="btn ghost" '+(imgBusy===i?'disabled':'')+' onclick="imgRun('+i+')">'+(imgBusy===i?'生圖中…':'AI 生圖')+'</button>'+
- '<button class="btn ghost" onclick="advance('+i+')">推進下一階段</button>'+
+  '<button class="btn ghost" onclick="advance('+i+')">'+(t.stage==='會議'?'開會討論':'推進下一階段')+'</button>'+
  '<button class="btn ghost" style="margin-left:auto" onclick="delTask('+i+')">刪除</button></div></div>'}
 const PAGES={
 home:()=>head()+
  menuCard(ICON.trees,'園區／辦公室','全螢幕場景，五層縮放','scene')+
- menuCard(ICON.kanban,'任務看板・派工','九階段流程，派工立刻就位','tasks')+
+ menuCard(ICON.kanban,'任務看板・派工','九階段流程，先開會再開工','tasks')+
+ '<div class="menu-card" onclick="morningMeeting()"><div class="ic">'+ICON.users+'</div><div><b>召開晨會</b><span>全員到 1F 大會議室，恆哥主持</span></div></div>'+
  menuCard(ICON.check,'待董事長批准','報價／發布／預算','approve')+
  menuCard(ICON.brain,'brand-profile・月報','共用品牌檔案','profile')+
  menuCard(ICON.scroll,'公司規章','組織、獎懲、摸魚條款','rules')+
@@ -433,7 +480,7 @@ tasks:()=>head()+'<h2>派工</h2><div class="card"><label>任務名稱</label>'+
  '<button id="pDeal" class="on" onclick="setPurpose(\'成交\')">成交</button></div>'+
  '<label>交付物（選填）</label><input id="nd" placeholder="例如：需求摘要＋報價草稿">'+
  '<label style="font-weight:600"><input type="checkbox" id="nneed" style="width:auto"> 需董事長批准（報價／對外發布／預算）</label>'+
- '<button class="btn" style="width:100%" onclick="addTask()">派工，員工立刻就位</button></div>'+
+ '<button class="btn" style="width:100%" onclick="addTask()">派工，先開會再開工</button></div>'+
   '<h2>流程看板</h2><p class="sub">'+STAGES.join(' → ')+'</p><div class="seg" style="flex-wrap:wrap">'+
  [['all','全部'],['working','工作中'],['queued','排隊'],['review','待審核'],['done','完成'],['error','錯誤']].map(([k,l])=>'<button class="'+(taskFilter===k?'on':'')+'" onclick="taskFilter=\''+k+'\';page(\'tasks\')">'+l+'</button>').join('')+'</div>'+
  '<h2>最近事件</h2><div class="card">'+eventList(()=>true)+'</div>'+
@@ -522,8 +569,15 @@ window.addTask=async()=>{const t=document.getElementById('nt').value.trim();if(!
  const task={t,who:nw.value,stage:ns.value,purpose,deliver:nd.value||'—',
   s:nneed.checked?'待批准':'進行中',need:nneed.checked};
  tasks.push(task);store.set('bo-tasks2',tasks);
- await apiPost({action:'add',...task});page('tasks')};
-window.advance=async i=>{const t=tasks[i],idx=STAGES.indexOf(t.stage);
+ await apiPost({action:'add',...task});
+ if(task.stage==='會議'){runMeeting(task,async()=>{task.stage='收案';task.s=nneed.checked?'待批准':'進行中';
+   store.set('bo-tasks2',tasks);
+   await apiPost({action:'update',title:task.t,who:task.who,stage:'收案',status:task.s,need:task.need,eventType:'晨會結論'});render()})}
+ else page('tasks')};
+window.advance=async i=>{const t=tasks[i];
+ if(t.stage==='會議'){runMeeting(t,async()=>{t.stage='收案';t.s='進行中';store.set('bo-tasks2',tasks);
+  await apiPost({action:'update',title:t.t,who:t.who,stage:'收案',status:t.s,eventType:'晨會結論'});render()});return}
+ const idx=STAGES.indexOf(t.stage);
  if(idx<STAGES.length-1)t.stage=STAGES[idx+1];else t.s='完成';
  if(t.s!=='完成')t.s='進行中';store.set('bo-tasks2',tasks);
  await apiPost({action:'update',title:t.t,who:t.who,stage:t.stage,status:t.s,eventType:t.s==='完成'?'完成':'推進'});page('tasks')};
@@ -534,7 +588,7 @@ window.decide=async(i,ok)=>{const t=tasks[i];
   coins[t.who]=Math.max(0,(coins[t.who]||0)-200);store.set('bo-coins',coins)}
  store.set('bo-tasks2',tasks);
  await apiPost({action:'update',title:t.t,who:t.who,stage:t.stage,status:t.s,need:false,eventType:ok?'批准':'退回'});page('approve')};
-placeByState();
+placeByState();maybeMorningMeeting();
 menuBtn.onclick=()=>{page('home');drawer.classList.add('open')};
 render();
 </script></body></html>
