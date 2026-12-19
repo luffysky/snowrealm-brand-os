@@ -707,12 +707,44 @@ function taskCard(t,i){const st=effectiveStaff(t),orig=staffOf(t.who);
   '<p><b>'+esc(t.t)+'</b></p><p class="meta">交付：'+esc(t.deliver)+'・狀態機：'+esc(STATE_LABEL[taskState(t)])+'（'+taskState(t)+'）</p>'+
  (t.image?'<img class="genimg" src="'+t.image+'" alt="AI 生成圖">':'')+
  (t.output?'<div class="screen"><span class="tag">交付摘要（'+esc(t.s)+'）</span>\n'+esc(mdSummary(t))+(deliverMeta(t)?'\n'+esc(deliverMeta(t)):'')+'</div>':'')+
- (t.error_reason?'<p class="meta" style="color:#ff8f9a">錯誤：'+esc(t.error_reason)+'</p>':'')+eventList(ev=>ev.task_title===t.t)+
+ (t.error_reason?'<p class="meta" style="color:#ff8f9a">錯誤：'+esc(t.error_reason)+'</p>':'')+
+ (t.social_status?'<p class="meta" style="color:#2fd4c4">Social OS：'+esc(t.social_status)+(t.social_ref?'・'+esc(t.social_ref):'')+'</p>':'')+eventList(ev=>ev.task_title===t.t)+
  '<div class="row">'+((t.output||t.has_deliverable)?'<button class="btn" onclick="openReport('+i+')">查看交付物</button>':'')+
  '<button class="btn'+((t.output||t.has_deliverable)?' ghost':'')+'" '+(aiBusy===i?'disabled':'')+' onclick="aiRun('+i+')">'+(aiBusy===i?'AI 執行中…':'AI 執行')+'</button>'+
  '<button class="btn ghost" '+(imgBusy===i?'disabled':'')+' onclick="imgRun('+i+')">'+(imgBusy===i?'生圖中…':'AI 生圖')+'</button>'+
-  '<button class="btn ghost" onclick="advance('+i+')">'+(t.stage==='會議'?'開會討論':'推進下一階段')+'</button>'+
+  ((t.stage==='分發'||t.who==='糖糖')?'<button class="btn ghost" onclick="syncSocial('+i+')">同步 Social OS</button>':'')+
+ '<button class="btn ghost" onclick="advance('+i+')">'+(t.stage==='會議'?'開會討論':'推進下一階段')+'</button>'+
  '<button class="btn ghost" style="margin-left:auto" onclick="delTask('+i+')">刪除</button></div></div>'}
+
+// ===== Social OS 接線（糖糖桌子入口／月報回流）=====
+let socialCache=null,socialLoading=false;
+async function loadSocial(){if(socialCache||socialLoading)return;socialLoading=true;
+ try{const r=await fetch('/api/social');socialCache=await r.json()}catch(e){socialCache={ok:false,error:'連線失敗'}}
+ socialLoading=false;const box=document.getElementById('socialBox');if(box)box.innerHTML=socialHtml();
+ const mb=document.getElementById('socialMonthly');if(mb)mb.innerHTML=socialMonthlyInner()}
+function socialHtml(){const d=socialCache;if(!d)return '<div class="card">載入中…</div>';
+ if(!d.ok&&!d.counts)return '<div class="card"><b>Social OS 尚未接通</b><p class="meta">'+esc(d.error||'未知錯誤')+'（誠實標示：未接通不顯示假排程）</p></div>';
+ const st={draft:'草稿',pending:'待審核',approved:'已批准',scheduled:'已排程',publishing:'發布中',published:'已發布',failed:'失敗',publish_unknown:'狀態未知'};
+ const rows=(d.officePosts&&d.officePosts.length?d.officePosts:d.recentPosts||[]);
+ return '<div class="card"><b>真接 API</b><p class="meta">貼文共 '+(d.counts?d.counts.posts:0)+' 篇・'+
+  Object.entries(d.counts?d.counts.byStatus:{}).map(([k,v])=>(st[k]||k)+' '+v).join('・')+
+  '<br>大陸草稿 '+(d.counts?d.counts.mainland:0)+' 篇（人工發布）</p></div>'+
+  (rows.length?rows.map(x=>'<div class="card"><p><b>'+esc(x.platform)+'</b>・<span style="color:#2fd4c4;font-weight:800">'+esc(st[x.status]||x.status)+'</span>'+
+   (x.scheduledAt?'<span class="meta">・排程 '+esc(fmtTime(x.scheduledAt))+'</span>':'')+
+   (x.permalink?' <a href="'+esc(x.permalink)+'" target="_blank" rel="noopener">看貼文</a>':'')+'</p><p class="meta">'+esc(x.text)+'</p></div>').join('')
+   :'<div class="card">尚無外殼同步的社群草稿。批准一件分發階段任務就會自動建。</div>')+
+  ((d.officeMainland&&d.officeMainland.length)?'<div class="stage">大陸草稿（人工）</div>'+d.officeMainland.map(x=>'<div class="card"><p><b>小紅書</b>・'+esc(x.status)+'</p><p class="meta">'+esc(x.title)+'</p></div>').join(''):'')}
+function socialMonthlyInner(){const d=socialCache;
+ if(!d)return '載入 Social OS 成效中…';
+ if(!d.ok&&!d.counts)return 'Social OS 成效尚未接通：'+esc(d.error||'');
+ return '<p class="meta">'+esc(d.metricsNote||'')+'</p><div class="screen">'+esc(d.weeklyReport||'尚無成效紀錄')+'</div>'}
+function socialMonthlyBox(){loadSocial();return '<h2>社群成效回流（Social OS）</h2><div class="card" id="socialMonthly">'+socialMonthlyInner()+'</div>'}
+window.syncSocial=async i=>{const t=tasks[i];
+ try{const r=await fetch('/api/social',{method:'POST',headers:{'Content-Type':'application/json','x-admin-token':token()},
+  body:JSON.stringify({title:t.t})});const d=await r.json();
+  if(r.ok&&d.ok){t.social_status='已同步';t.social_ref=d.ref||'';alert('已同步到 Social OS 建草稿（待審核排程）。')}
+  else alert('同步失敗：'+(d.error||r.status))}catch(e){alert('同步失敗：連線錯誤')}
+ page('tasks')};
 const PAGES={
 home:()=>head()+
  menuCard(ICON.trees,'園區／辦公室','全螢幕場景，五層縮放','scene')+
@@ -720,6 +752,7 @@ home:()=>head()+
  '<div class="menu-card" onclick="morningMeeting()"><div class="ic">'+ICON.users+'</div><div><b>召開晨會</b><span>全員到 1F 大會議室，恆哥主持</span></div></div>'+
  menuCard(ICON.check,'待董事長批准','報價／發布／預算','approve')+
  menuCard(ICON.brain,'brand-profile・月報','共用品牌檔案','profile')+
+ menuCard(ICON.users,'社群排程・Social OS','糖糖桌子入口：草稿／排程／成效','social')+
  menuCard(ICON.scroll,'公司規章','組織、獎懲、摸魚條款','rules')+
  menuCard(ICON.snow,'雪幣薪資','虛擬薪資與排行','coins')+
  menuCard(ICON.users,'員工名冊・班表','98 人三班輪班，當班名單','roster')+
@@ -786,10 +819,15 @@ report:()=>{const t=tasks[reportIdx];if(!t)return head()+'<div class="card">找�
   '<button class="btn ghost" onclick="decide('+reportIdx+',false,\'report\')">退回（扣 200 雪幣）</button>'+
   '<button class="btn ghost" onclick="downloadReport()">下載 .md</button>'+
   '<button class="btn ghost" onclick="copyReport()">複製全文</button></div>'},
+social:()=>{loadSocial();return head()+'<h2>社群排程・Social OS</h2>'+
+ '<p class="sub">糖糖社群部入口。外殼批准的社群交付物自動同步到 Social OS 建草稿：Threads／IG 進待審核（真接 API，批准排程後才發布）；小紅書為大陸人工草稿，老板確認後人工發布，不假裝直連。</p>'+
+ '<div id="socialBox"><div class="card">載入 Social OS 排程狀態中…</div></div>'+
+ '<div class="row"><a class="btn" href="https://social-os.snowrealm.pet" target="_blank" rel="noopener">開 Social OS 後台批准排程</a>'+
+ '<button class="btn ghost" onclick="socialCache=null;page(\'social\')">重新整理</button></div>'},
 profile:()=>head()+'<h2>brand-profile・月報</h2><div class="card"><b>造界所 / SnowRealm</b>'+
  '<p>定位：一整套行銷核心引擎，先生成再優化。入口先問目的（曝光或成交），再查有無品牌。</p>'+
  '<p>健檢：44/85，行動入口 3/15。AI 搜尋曝光因服務頁未上線列無法驗證，不捏造績效。</p>'+
- '<p>月報只給一個下一步：補行動入口（服務頁＋詢問表單）。</p></div>',
+ '<p>月報只給一個下一步：補行動入口（服務頁＋詢問表單）。</p></div>'+socialMonthlyBox(),
 rules:()=>head()+'<h2>公司規章制度</h2><p class="sub">SnowRealm 園區全體適用。獎懲只涉及雪幣與榮譽，不涉及真實金錢。</p>'+
  '<div class="stage">組織</div>'+EMP.map(e=>'<div class="card"><div class="row"><img src="'+A[e[0]]+
  '"><div><b>'+esc(e[1])+'</b> <span class="meta">'+esc(e[2])+'</span><p class="meta">'+esc(e[8])+'</p></div></div></div>').join('')+
@@ -960,7 +998,8 @@ function controlBar(e){const off=(e[0]!=='lin'&&e[0]!=='xiaoyan'&&SHIFT_STAFF[e[
  '<button onclick="command(\''+e[0]+'\',\'rest\')">去休息</button>'+
   '<button onclick="command(\''+e[0]+'\',\'gym\')">去健身房</button>'+
   '<button onclick="shopTrip(\''+e[0]+'\')">去超市買菜</button>'+
-  '<button onclick="cookEat(\''+e[0]+'\')">回宿舍煮飯吃</button></div>'+
+  '<button onclick="cookEat(\''+e[0]+'\')">回宿舍煮飯吃</button>'+
+ (e[0]==='tang'?'<button class="main" onclick="drawer.classList.add(\'open\');page(\'social\')">社群排程 Social OS</button>':'')+'</div>'+
  '<p class="meta">操控模式：先點「操控他」，再點地面／房間／物件，他會走過去互動。</p>'}
 window.selectEmp=selectEmp;
 window.dispatchTo=name=>{drawer.classList.add('open');page('tasks');
