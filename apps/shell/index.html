@@ -1509,6 +1509,7 @@ function ginitGL(){
    g.enableVertexAttribArray(l);g.vertexAttribPointer(l,sz,g.FLOAT,false,stride,off)})}
 // 12 leads true frame animation (sprite-forge route); sheets lazy-load per character from anim/<id>.js
 const ANIM={};['lin','xiaoyan','heng','kui','mo','gao','qing','tang','leo','bai','suan','gu'].forEach(id=>{ANIM[id]=true});
+const LEAD_IDS=new Set(['lin','xiaoyan','heng','kui','mo','gao','qing','tang','leo','bai','suan','gu']);
 window.ANIM_DATA=window.ANIM_DATA||{};
 const animLoading={};
 function animSrc(id,act,onReady){
@@ -2184,6 +2185,7 @@ let threeActive=false;
    if(!A[e.sprite]&&!anim)return null;
    // still sprite shows immediately; anim sheet lazy-loads and swaps in
    const m=spriteMat(A[e.sprite]);
+   if(!e.lead){let hh=0;for(const c of String(e.id))hh=(hh*31+c.charCodeAt(0))%360;m.color.setHSL(hh/360,.45,.82)}
    m.userData.animReady=false;
    if(anim){const apply=()=>{const src=animSrc(e.sprite,act);
        if(!src)return;
